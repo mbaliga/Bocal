@@ -9,7 +9,7 @@
 **Last updated: 4 November 2026**
 
 Bocal is a music practice app for woodwinds, harmonica, guitar and vocals (package
-`com.bocal.music`), made by A System of Cells. It listens to you play or sing, so this policy
+`com.asoc.bocal`), made by A System of Cells. It listens to you play or sing, so this policy
 is specific about what happens to that audio.
 
 ## The short version

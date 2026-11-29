@@ -2,8 +2,8 @@
 set -euo pipefail
 APK="${1:-app/build/outputs/apk/debug/app-debug.apk}"
 ADB="${ADB:-adb}"
-PACKAGE="com.bocal.music"
-ACTIVITY="com.bocal.music/.MainActivity"
+PACKAGE="com.asoc.bocal"
+ACTIVITY="com.asoc.bocal/com.bocal.music.MainActivity"
 command -v "$ADB" >/dev/null || { echo "FAIL: adb is required" >&2; exit 2; }
 [[ -f "$APK" ]] || { echo "FAIL: APK not found: $APK" >&2; exit 2; }
 DEVICE_COUNT="$($ADB devices | awk 'NR>1 && $2=="device" {n++} END {print n+0}')"

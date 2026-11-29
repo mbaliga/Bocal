@@ -10,7 +10,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.bocal.music"
+        applicationId = "com.asoc.bocal"
         minSdk = 26
         targetSdk = 37
         versionCode = 8
