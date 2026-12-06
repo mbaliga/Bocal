@@ -1,43 +1,30 @@
 # images/
 
 Sizes: Play Console help, "Add preview assets" (support.google.com/googleplay/android-developer/answer/9866151).
-`Personal-Tracker/store/ASSET_SPECS.md` has check commands, but it is stale on the icon: it says
-no alpha, while Play allows alpha (a flat background is still the safer design).
 
-## Needed, none present yet
+## Present (draft)
 
-- `icon.png` 512x512, 32-bit PNG, up to 1024 KB (Play Console help, "Add preview assets":
-  the icon may have alpha; the feature graphic and screenshots may not).
-  The launcher icon is five legacy PNGs under `android/app/src/main/res/mipmap-*`, the
-  largest 192 px, so the 512 px icon has to be made from the Bocal logo
-  (`web-source/public/images/bocal-logo.png` is only 256x256).
-- `featureGraphic.png` 1024x500, no alpha
-- `phoneScreenshots/` 2 to 8 PNG or JPEG, no alpha, each side 320 to 3840 px with the long
-  side at most twice the short side (1080x1920 is a safe default), captured on a device from
-  the current build.
+- `icon.png` 512x512, from the Bocal logo.
+- `featureGraphic.png` 1024x500, RGB (no alpha): logo, wordmark, the store tagline and a phone showing the tuner.
+- `phoneScreenshots/` five 1080x2160 RGB PNGs (2:1, the most Play allows):
+  1. tuner, pitch locked (E5, +3 cents)
+  2. tuner reading with the calibration scale
+  3. the alto saxophone lab, key glow on the 3D model
+  4. Analyze, live waveform
+  5. metronome
 
-`screenshots/` at the repo root holds five prototype captures (695x1536, an older UI, and
-an aspect ratio past Play's 2:1 limit). They are identical to `android/docs/reference-ui/`.
-Do not upload them.
+**These are browser captures, not device captures.** They are the current build's standalone web bundle
+(`npm run preview:standalone`) in headless Chromium at 360x720 CSS px, scale 3, with a synthetic 392 Hz
+tone as the microphone. The UI is the same code the Android shell hosts, but the Android WebView, system bars
+and fonts can differ. Replace them with device captures (`adb exec-out screencap -p`) before submitting if you
+want the strict version. Not captured: the Vocal stage (the instrument picker would not close in the script).
 
-## Shoot these
+## Rules for any image that goes in the listing
 
-1. The tuner mid-note, with a real reading rather than a centred needle.
-2. The Vocal stage with a live pitch graph.
-3. The 3D instrument lab, rotated so the mechanism is legible.
-4. A practice workflow in progress.
-
-## Before any image goes in a store asset
-
-- A screenshot that shows the alto saxophone or the oboe model must carry the CC BY 4.0
-  credit in the listing (see `docs/store/play-console.md`).
+- A screenshot that shows the alto saxophone or the oboe model must carry the CC BY 4.0 credit in the
+  listing (the full description does; see `docs/store/play-console.md`).
 - Do not reuse the seven `bocal-*-cinematic.webp` instrument-picker images or their
-  `web-source/assets/source/*.png` masters. `web-source/README.md` calls the masters generated
-  visual masters, and their source and licence are recorded nowhere.
-- Do not show the Settings model-sourcing list: it lists unshipped, paid and blocked
-  candidates.
-
-```sh
-adb exec-out screencap -p > shot.png
-magick shot.png -background black -alpha remove -alpha off phoneScreenshots/01.png
-```
+  `web-source/assets/source/*.png` masters: their source and licence are recorded nowhere. None of the
+  captures above show the picker.
+- Do not show the Settings model-sourcing list: it lists unshipped, paid and blocked candidates.
+- The older `screenshots/` at the repo root are prototype captures at an aspect ratio past Play's limit. Do not upload them.
