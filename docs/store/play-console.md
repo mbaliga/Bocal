@@ -26,6 +26,7 @@
 | Contact email | `bocal@asystemofcells.com` |
 | Website | `https://asystemofcells.com/bocal` |
 | Privacy policy | `https://asystemofcells.com/bocal/privacy` (working copy: `privacy-policy.md`) |
+| Terms of service | `https://asystemofcells.com/terms` (the house terms; Bocal has its own section at `#bocal`) |
 
 > **What ships:** the WebView shell under `android/` (`MainActivity` -> `WebAppScreen`),
 > serving a single generated file, `assets/www/app.html` (built from `web-source` by
@@ -326,3 +327,26 @@ WebView-floor section; `docs/BOCAL_HANDOFF.md` says the models ship under `asset
 mic entry points.
 `Personal-Tracker`: `store/HOUSE_DEFAULTS.md` 2, 3.8 (on-device data "still asked about";
 "every network call is HTTPS"; "uninstall removes everything", false for exported files).
+
+
+## Trader status (EU Digital Services Act) and the terms-of-service link
+
+Play Console asks every developer account to declare **trader or non-trader** (EEA and UK law) by
+**1 February 2027**, and a trader is also asked for a **terms-of-service link per app**; contact
+details start showing on store listings from 1 March 2027. Missing the declaration can block
+updates or remove apps. Where: Manage account > Account details > About you (account level), then
+Monitor and improve > Policy and programs > App content (per app).
+
+- **The declaration is the owner's, not mine.** Google says it cannot make the legal call, and I
+  cannot either. It turns on whether the maker acts for business, trade or professional purposes
+  (paid apps, in-app purchases and steady ad income are the usual signals), not on this one app.
+- **What Bocal does today:** there is no payment code in Bocal (no billing library, no price, no
+  paywall). Coach mode is a manual coach-and-student planner (see the AI-generated-content note
+  above). If Coach is meant to be a paid feature, it needs Play Billing, store-page disclosure and
+  the trader declaration before it ships.
+- **If you declare as a trader**, Play shows a name, address, phone and email on the listing for
+  EEA and UK users (sources differ on whether other regions see it too). Decide which address and
+  phone number to use before you declare; a PO box is reportedly not accepted.
+- **Terms link:** `https://asystemofcells.com/terms` (draft, added in asystemofcells PR #61).
+  It has no governing-law or jurisdiction clause on purpose; that is a decision for the owner
+  and a lawyer. Have the terms reviewed before relying on them.
