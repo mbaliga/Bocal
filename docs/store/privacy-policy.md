@@ -84,6 +84,8 @@ A few things you tap hand over to another app, which then has its own policy:
 
 - A credit or source link opens in your browser or another app (the sites linked are
   sketchfab.com, creativecommons.org, cgtrader.com, yamaha.com and legere.com).
+- The Privacy policy link in Settings, and in the first-run guide, opens this page
+  (asystemofcells.com/bocal/privacy) in your browser.
 - If your Android System WebView is too old or cannot be read, Bocal shows a screen whose
   Update WebView button opens the Google Play page for Android System WebView (in the Play
   Store app, or in your browser if that app is missing).

@@ -451,7 +451,7 @@ export function OnboardingGuide({
         )}
         {step === 1 && (
           <div className="onboarding-scene tuner-onboarding-scene">
-            <div className="onboarding-copy"><span><Crosshair size={17} /> How tuning works</span><h3>No note until you play.</h3><p>Bocal listens for a steady pitch before it shows a note. A short dropout won’t make the display jump.</p></div>
+            <div className="onboarding-copy"><span><Crosshair size={17} /> How tuning works</span><h3>No note until you play.</h3><p>Bocal listens for a steady pitch before it shows a note. A short dropout won’t make the display jump.</p><p>It needs your microphone to hear you. It listens live, records only when you press Record, and uploads nothing.</p></div>
             <div className="onboarding-tuner-visual"><small>ACQUIRING</small><strong>A<sup>4</sup></strong><div><i /><b /></div><span>−50</span><span>0</span><span>+50</span></div>
           </div>
         )}
@@ -463,7 +463,7 @@ export function OnboardingGuide({
         )}
         {step === 3 && (
           <div className="onboarding-scene privacy-onboarding-scene">
-            <div className="onboarding-copy"><span><LockKeyhole size={17} /> Your data</span><h3>Nothing leaves your device.</h3><p>Pitch readings, practice time and scores stay in this browser. You don’t need an account.</p></div>
+            <div className="onboarding-copy"><span><LockKeyhole size={17} /> Your data</span><h3>Nothing leaves your device.</h3><p>Pitch readings, practice time and scores stay in this browser. You don’t need an account.</p><p><a href="https://asystemofcells.com/bocal/privacy" target="_blank" rel="noreferrer">Read the privacy policy</a></p></div>
             <div className="onboarding-proof-grid">
               <span className="proof-tune"><Crosshair size={18} /><i>LIVE PITCH</i><strong>Tune</strong><small>Settle on the note instead of chasing the needle.</small><b>±5¢ target</b></span>
               <span className="proof-practice"><Music2 size={18} /><i>YOUR SESSION</i><strong>Practice</strong><small>Build a focused set and keep a simple local history.</small><b>15 min plan</b></span>
