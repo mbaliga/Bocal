@@ -19,13 +19,14 @@
 
 | | |
 |---|---|
-| applicationId | `com.bocal.music` (permanent once published) |
+| applicationId | `com.asoc.bocal` (permanent once published) |
 | Version | `1.0.0-rc.1` (versionCode `8`), minSdk `26`, targetSdk `37`, compileSdk `37` |
 | Category | **Education** or **Music & Audio**: an owner call. Google's pages give example listings only and no policy consequence for either. Education does not by itself trigger Families or Teacher Approved. |
 | Tags | at most five, picked from Google's tag list in Console (they are not free text); choose ones that fit all 13 instruments, not only saxophone |
 | Contact email | `bocal@asystemofcells.com` |
 | Website | `https://asystemofcells.com/bocal` |
 | Privacy policy | `https://asystemofcells.com/bocal/privacy` (working copy: `privacy-policy.md`) |
+| Terms of service | `https://asystemofcells.com/terms` (the house terms; Bocal has its own section at `#bocal`) |
 
 > **What ships:** the WebView shell under `android/` (`MainActivity` -> `WebAppScreen`),
 > serving a single generated file, `assets/www/app.html` (built from `web-source` by
@@ -100,7 +101,7 @@ All found by reading source; device-only unless stated.
 | # | What | Where | Why it matters |
 |---|---|---|---|
 | 1 | **The first microphone grant probably does not start the tuner.** The system dialog pauses the activity; the shell sends `bocal:host-pause` on every `ON_PAUSE`, each mic starter cancels its request ticket on that event, and `stillCurrent()` also requires `!document.hidden`. After "Allow" the stream is stopped and discarded. A second tap works. A first "Deny" through the dialog shows no message at all, and there is no link to system Settings. | `WebAppScreen.kt:78-87,95-102,159-173`, `useTuner.ts:397-402,431,442-453,601`, `AnalysisView.tsx:291-292,316`, `VocalTakes.tsx:106-107,127` | Every fresh install and every "Only this time" grant. `DEVICE_TEST_PLAN.md` expects "starts without restart". No CI test drives the dialog. |
-| 2 | **No privacy-policy link or text inside the app.** Google's User Data policy requires one in the Console field *and* "within the app itself". | grep of the shell and `web-source/app` | Add a Settings entry (open the policy URL, or bundle the text). Not on the old checklist. |
+| 2 | **~~No privacy-policy link or text inside the app.~~ Done (code-complete, unverified on a device):** Settings has a Privacy panel linking the policy, the first-run guide links it too, and the Tune step says one sentence about the microphone before the first request. Google's User Data policy requires the link in the Console field *and* "within the app itself". | grep of the shell and `web-source/app` | Add a Settings entry (open the policy URL, or bundle the text). Not on the old checklist. |
 | 3 | **Dead or misleading UI in the Play build.** Settings offers a handoff "Download" whose file is not bundled (404; the shell's toast then says "Use the recording's Export button"), and a banner "Android release promotion is pending". The Coach "Export brief" uses a blob anchor that the shell turns into the same toast, so it saves nothing. Settings also lists unshipped, paid and blocked model candidates as links. | `DownloadCenter.tsx:38-54,101,108-111`, `PracticeTools.tsx:590-594`, `WebAppScreen.kt:142-144` | A reviewer opening Settings sees pipeline notes. A test asserts the banner string (`release-downloads.test.mjs:19`). |
 | 4 | **Delete flows rely on `window.confirm`**, and the shell overrides no `onJsConfirm`. If the stock dialog does not appear, deleting a take, log entry or melody silently does nothing. | `AnalysisView.tsx:462`, `VocalTakes.tsx:295`, `MelodyTarget.tsx:379`, `PracticeTools.tsx:497` | The deletion claims in the policy rest on this. |
 | 5 | **Deletion is partial.** There is no delete-all or reset. The song wishlist, saved sessions and the skill evidence behind the rating (tuner summaries, fingering checks, rhythm taps) cannot be removed in the app, and the lesson note and coach plan can only be overwritten. Records that fail validation are never listed, never counted toward the 12-take cap, and cannot be deleted in-app. | `takes-store.ts:78-85`, `practice-data.ts`, `PracticeTools.tsx:233-239` | "Users can delete data in the app" would overstate. The policy now says what can and cannot be removed. |
@@ -191,11 +192,11 @@ Do not paste "Encrypted in transit: Yes" or "Users can delete data in the app".
 The answer holds only while:
 
 1. The release AAB has no `INTERNET` (and no `AD_ID`). Confirm on the signed bundle.
-2. The `beta` build type never reaches the `com.bocal.music` track.
+2. The `beta` build type never reaches the `com.asoc.bocal` track.
 3. Nothing is ever transmitted: update this answer and the policy together if anything is.
 
 What can leave the device, none of it Bocal transmitting: a credit or source link opens in
-the system browser (sketchfab.com, creativecommons.org, cgtrader.com, yamaha.com, legere.com);
+the system browser (sketchfab.com, creativecommons.org, cgtrader.com, yamaha.com, legere.com, and asystemofcells.com for the privacy policy link);
 the Update WebView screen opens Google Play; Save As writes to a location the user picks
 (possibly a cloud-backed provider); the transcription share may open a share sheet. All are
 user-initiated. Android System WebView is a system component with its own settings; the
@@ -305,7 +306,7 @@ sentence.
 - [ ] Set the four `BOCAL_UPLOAD_*` secrets (`base64 -w0`), run `release.yml` once via `workflow_dispatch`, and record the run ID, AAB SHA-256 and signing fingerprint
 - [ ] Run `apkanalyzer` on the signed AAB: no `INTERNET`, no `AD_ID`; check R8 output, prompts and models present, 16 KB alignment
 - [ ] Run `DEVICE_TEST_PLAN.md` on a phone, especially the first microphone grant and denial; add rows for takes and the other instruments
-- [ ] Add an in-app privacy-policy link or text, and one sentence before the first mic request
+- [x] Add an in-app privacy-policy link or text, and one sentence before the first mic request (Settings panel, first-run guide, Tune step; code-complete, unverified on a device)
 - [ ] Hide the handoff download, the "release promotion is pending" banner and the sourcing list in the Play build; route the Coach brief through Save As
 - [ ] Correct the in-app "browser", "Nothing leaves your device" and "checked on alto" copy
 - [ ] Owner review of attribution; record where the cinematic images came from; add React, lucide-react and Geist notices
@@ -326,3 +327,26 @@ WebView-floor section; `docs/BOCAL_HANDOFF.md` says the models ship under `asset
 mic entry points.
 `Personal-Tracker`: `store/HOUSE_DEFAULTS.md` 2, 3.8 (on-device data "still asked about";
 "every network call is HTTPS"; "uninstall removes everything", false for exported files).
+
+
+## Trader status (EU Digital Services Act) and the terms-of-service link
+
+Play Console asks every developer account to declare **trader or non-trader** (EEA and UK law) by
+**1 February 2027**, and a trader is also asked for a **terms-of-service link per app**; contact
+details start showing on store listings from 1 March 2027. Missing the declaration can block
+updates or remove apps. Where: Manage account > Account details > About you (account level), then
+Monitor and improve > Policy and programs > App content (per app).
+
+- **The declaration is the owner's, not mine.** Google says it cannot make the legal call, and I
+  cannot either. It turns on whether the maker acts for business, trade or professional purposes
+  (paid apps, in-app purchases and steady ad income are the usual signals), not on this one app.
+- **What Bocal does today:** there is no payment code in Bocal (no billing library, no price, no
+  paywall). Coach mode is a manual coach-and-student planner (see the AI-generated-content note
+  above). If Coach is meant to be a paid feature, it needs Play Billing, store-page disclosure and
+  the trader declaration before it ships.
+- **If you declare as a trader**, Play shows a name, address, phone and email on the listing for
+  EEA and UK users (sources differ on whether other regions see it too). Decide which address and
+  phone number to use before you declare; a PO box is reportedly not accepted.
+- **Terms link:** `https://asystemofcells.com/terms` (draft, added in asystemofcells PR #61).
+  It has no governing-law or jurisdiction clause on purpose; that is a decision for the owner
+  and a lawyer. Have the terms reviewed before relying on them.

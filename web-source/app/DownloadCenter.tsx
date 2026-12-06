@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Download,
   FileText,
+  LockKeyhole,
   Settings2,
   SlidersHorizontal,
   Smartphone,
@@ -83,6 +84,10 @@ export function DownloadCenter({
               undiscoverable"). */}
           <div><SlidersHorizontal size={18} /><span><strong id="keyboard-title">Keyboard shortcuts</strong><p>Digits jump to a workspace, arrows switch between them. Press &quot;?&quot; any time to see the full list.</p></span></div>
           <button className="button secondary" onClick={onOpenKeyboardHelp}>View shortcuts</button>
+        </section>
+        <section className="settings-panel" aria-labelledby="privacy-title">
+          <div><LockKeyhole size={18} /><span><strong id="privacy-title">Privacy</strong><p>No account, no ads, no analytics. Your playing is analysed on this device and never uploaded.</p></span></div>
+          <a className="button secondary" href="https://asystemofcells.com/bocal/privacy" target="_blank" rel="noreferrer">Privacy policy</a>
         </section>
         <section className="model-source-panel" aria-labelledby="model-source-title">
           <header><div><strong id="model-source-title">Educational model sourcing</strong><p>Only models with usable rights and player-checked keywork will enter the learning lab.</p></div><span>{modelSources.filter((item) => item.tone === "ready").length} integrated</span></header>
