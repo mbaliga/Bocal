@@ -80,9 +80,16 @@ fun WebAppScreen() {
             when (event) {
                 Lifecycle.Event.ON_PAUSE -> {
                     activity.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                    webViewRef?.let { webView ->
-                        webView.evaluateJavascript("window.dispatchEvent(new Event('bocal:host-pause'))", null)
-                        webView.onPause()
+                    // The system microphone prompt pauses the activity for a moment.
+                    // That is not the user leaving the app, and telling the page so
+                    // makes the tuner cancel the very request the prompt is answering,
+                    // so the first "Allow" started nothing. Skip the pause while a
+                    // microphone request is waiting on the prompt.
+                    if (pendingMicRequest == null) {
+                        webViewRef?.let { webView ->
+                            webView.evaluateJavascript("window.dispatchEvent(new Event('bocal:host-pause'))", null)
+                            webView.onPause()
+                        }
                     }
                 }
                 Lifecycle.Event.ON_RESUME -> webViewRef?.onResume()
