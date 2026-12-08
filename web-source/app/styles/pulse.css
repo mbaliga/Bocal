@@ -10,7 +10,7 @@
   border: 1px solid var(--line);
   background: var(--panel-2);
   color: var(--subtle);
-  font-size: 13px;
+  font-size: 0.875rem;
 }
 
 .count-in-banner {
@@ -25,7 +25,7 @@
   align-items: center;
   gap: 10px;
   margin-top: 10px;
-  font-size: 12px;
+  font-size: 0.8125rem;
   color: var(--subtle);
 }
 .swing-row input[type="range"] {
@@ -71,7 +71,7 @@
 }
 
 .drone-hz {
-  font-size: 12px;
+  font-size: 0.8125rem;
   color: var(--subtle);
   white-space: nowrap;
   align-self: center;

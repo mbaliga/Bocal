@@ -60,7 +60,7 @@ html[data-theme="light"] {
   border: 1px solid var(--cyan);
   background: color-mix(in srgb, var(--cyan) 14%, transparent);
   color: var(--accent-ink);
-  font-size: 11px;
+  font-size: 0.7812rem;
   font-weight: 650;
   cursor: pointer;
 }
@@ -71,7 +71,7 @@ html[data-theme="light"] {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 11px;
+  font-size: 0.7812rem;
   color: var(--muted);
 }
 .target-lock-picker select {
@@ -80,7 +80,7 @@ html[data-theme="light"] {
   border: 1px solid var(--line);
   border-radius: 9px;
   padding: 5px 8px;
-  font-size: 12px;
+  font-size: 0.8125rem;
   font-family: inherit;
 }
 
@@ -90,7 +90,7 @@ html[data-theme="light"] {
 }
 .pitch-pipe-hint {
   margin-top: 4px;
-  font-size: 10px;
+  font-size: 0.75rem;
   color: var(--muted);
   text-align: center;
 }

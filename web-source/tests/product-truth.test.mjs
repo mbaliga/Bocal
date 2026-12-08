@@ -128,7 +128,7 @@ test("landscape navigation can sit on either side and persists locally", async (
   assert.match(storageKeys, /export const NAVIGATION_SIDE_STORAGE_KEY = "bocal-navigation-side"/);
   assert.match(downloadCenter, /Landscape navigation side/);
   assert.match(page, /nav-\$\{railSide\}/);
-  assert.match(styles, /@media \(orientation: landscape\) and \(min-width: 681px\)/);
+  assert.match(styles, /@media \(min-width: 681px\)/);
   assert.match(styles, /\.side-rail \{ display: none; \}/);
   assert.match(styles, /\.nav-right \.mobile-nav/);
   assert.match(styles, /\.mobile-nav button\.is-active/);

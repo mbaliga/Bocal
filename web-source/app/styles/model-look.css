@@ -21,7 +21,7 @@
 }
 
 .model-look-kicker {
-  font-size: 11px;
+  font-size: 0.7812rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--cyan);
@@ -35,7 +35,7 @@ html[data-theme="light"] .model-look-kicker {
 
 .model-look-panel header p {
   margin: 0;
-  font-size: 11.5px;
+  font-size: 0.7812rem;
   color: var(--subtle);
   line-height: 1.4;
 }
@@ -47,7 +47,7 @@ html[data-theme="light"] .model-look-kicker {
 }
 
 .model-look-group > small {
-  font-size: 11px;
+  font-size: 0.7812rem;
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -68,7 +68,7 @@ html[data-theme="light"] .model-look-kicker {
   border: 1px solid var(--line);
   background: var(--panel);
   color: var(--subtle);
-  font-size: 11.5px;
+  font-size: 0.7812rem;
   cursor: pointer;
   transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
 }
@@ -97,7 +97,7 @@ html[data-theme="light"] .model-look-kicker {
   align-items: flex-start;
   gap: 6px;
   margin: 2px 0 0;
-  font-size: 11px;
+  font-size: 0.7812rem;
   color: var(--muted);
   line-height: 1.4;
 }

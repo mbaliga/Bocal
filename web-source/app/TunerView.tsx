@@ -640,7 +640,7 @@ export const TunerView = memo(function TunerView({
     holding: "Holding lock",
   }[trackerReading.state];
   const centerInstruction = !listening
-    ? "Start the tuner"
+    ? "Tuner is off"
     : trackerReading.state === "calibrating"
       ? "Learning the room level"
       : trackerReading.state === "silence"
@@ -731,7 +731,7 @@ export const TunerView = memo(function TunerView({
 
           {!listening && (
             <button type="button" className="listen-button listen-button-top" onClick={onListen}>
-              <Mic size={20} /> Start tuner
+              <Mic size={20} /> Start live tuner
             </button>
           )}
 
@@ -911,7 +911,7 @@ export const TunerView = memo(function TunerView({
             <div><span>Accepted</span><strong>{acceptedFrames}</strong></div>
           </div>
 
-          <button className={`listen-button ${listening ? "is-live" : ""}`} onClick={onListen}>
+          <button className={`listen-button listen-button-main ${listening ? "is-live" : ""}`} onClick={onListen}>
             {listening ? <AudioLines size={20} /> : <Mic size={20} />}
             {listening ? "Stop listening" : "Start live tuner"}
           </button>

@@ -22,7 +22,7 @@
  * (rather than a bare .tone-keyboard) so this wins over globals.css's later,
  * equal-specificity rule in the cascade. */
 .tone-generator-card .tone-keyboard button small {
-  font-size: 10px;
+  font-size: 0.75rem;
 }
 
 /* --- Octave stepper ---------------------------------------------------- */
@@ -47,7 +47,7 @@
   border-radius: 8px;
   background: var(--panel-2);
   color: var(--ink);
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1;
   cursor: pointer;
 }
@@ -58,7 +58,7 @@
 .tone-octave-stepper output {
   flex: 1 1 auto;
   text-align: center;
-  font-size: 12px;
+  font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
 }
@@ -68,7 +68,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 9px;
+  font-size: 0.7188rem;
   text-transform: uppercase;
   letter-spacing: 0.09em;
   color: var(--muted);
@@ -85,7 +85,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 9px;
+  font-size: 0.7188rem;
   text-transform: none;
   letter-spacing: 0;
   color: var(--muted);
@@ -125,7 +125,7 @@
   border: 1px solid var(--line);
   background: var(--panel-2);
   color: var(--cyan);
-  font-size: 12px;
+  font-size: 0.8125rem;
 }
 .tone-exercise-library-active button {
   margin-left: auto;
@@ -137,7 +137,7 @@
   background: var(--panel);
   color: var(--subtle);
   padding: 4px 8px;
-  font-size: 10px;
+  font-size: 0.75rem;
   cursor: pointer;
 }
 .tone-exercise-library-active button:hover {
@@ -153,7 +153,7 @@
 .tone-exercise-library-head p {
   margin: 4px 0 12px;
   color: var(--subtle);
-  font-size: 11px;
+  font-size: 0.7812rem;
   line-height: 1.5;
 }
 
@@ -180,11 +180,11 @@
 }
 .exercise-chip strong {
   color: var(--ink);
-  font-size: 12px;
+  font-size: 0.8125rem;
 }
 .exercise-chip small {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 0.75rem;
 }
 .exercise-chip:hover {
   border-color: var(--cyan);
@@ -240,7 +240,7 @@
   border-radius: 9px;
   background: var(--panel-2);
   color: var(--ink);
-  font-size: 11px;
+  font-size: 0.7812rem;
   cursor: pointer;
 }
 .tone-exercise-library-actions button:hover {
@@ -250,7 +250,7 @@
 .tone-exercise-library-message {
   margin: 10px 0 0;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 0.7812rem;
 }
 
 .exercise-editor {
@@ -270,13 +270,13 @@
 .exercise-editor label {
   display: grid;
   gap: 5px;
-  font-size: 10px;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 .exercise-editor label > span {
   text-transform: uppercase;
   letter-spacing: 0.07em;
-  font-size: 9px;
+  font-size: 0.7188rem;
 }
 .exercise-editor input,
 .exercise-editor select,
@@ -289,7 +289,7 @@
   background: var(--panel);
   color: var(--ink);
   font: inherit;
-  font-size: 12px;
+  font-size: 0.8125rem;
 }
 .exercise-editor textarea {
   height: auto;
@@ -333,7 +333,7 @@
 .exercise-editor-preview {
   margin: 0;
   color: var(--subtle);
-  font-size: 11px;
+  font-size: 0.7812rem;
 }
 .exercise-editor-actions {
   display: flex;
@@ -347,7 +347,7 @@
   height: 34px;
   padding: 0 12px;
   border-radius: 9px;
-  font-size: 11px;
+  font-size: 0.7812rem;
   cursor: pointer;
 }
 .exercise-editor-actions button:not(.tone-exercise-play):not(.chip-delete-wide) {
