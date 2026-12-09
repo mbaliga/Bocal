@@ -1,0 +1,13 @@
+/* Phone dock edges.
+   The upper layer used to be [lock badge] [view pill] [settings]. The lock
+   badge looked like a button and did nothing, so it is gone. A three-column
+   grid keeps the view pill centred over the arc with the settings button in
+   the right column, without a placeholder element. */
+@media (width<=680px), (orientation: landscape) and (min-height: 200px) and (max-height: 520px) {
+  /* Scoped under .mobile-dock so it wins over the flex rule in globals.css,
+     which the bundle may load after this file. */
+  .mobile-dock .dock-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+  .mobile-dock .dock-top .dock-pill { grid-column: 2; }
+  .mobile-dock .dock-top .dock-settings { grid-column: 3; justify-self: end; min-width: 44px; min-height: 44px; }
+  .mobile-dock .dock-settings svg { display: block; }
+}

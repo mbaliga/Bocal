@@ -1,6 +1,7 @@
 "use client";
 import "./native-bridge";
 import "./styles/context-pill.css";
+import "./styles/dock-edges.css";
 
 import {
   Activity,
@@ -16,6 +17,7 @@ import {
   Moon,
   Pause,
   Play,
+  Settings,
   Settings2,
   Sun,
   Waves,
@@ -135,20 +137,24 @@ function navLabelFor(itemId: Mode, instrument: InstrumentProfile): string {
   return "Strings";
 }
 
-// Everything below derives from the one bar curve "M22 62 Q200 27 378 62"
-// (viewBox 400×100; x linear in t, evenly spaced control x's). Seats at
-// t = .07/.285/.5/.715/.93 — spread to fill the bar like the reference.
+// Everything below derives from the one bar curve ARC_PATH (viewBox 400x100;
+// x linear in t, evenly spaced control x's). The ends sit at x 34 and 366 so
+// the round caps of the 61-unit stroke (30.5 each side) stay inside the
+// viewBox: at x 22/378 they reached past it and the SVG clipped both ends.
+// Seats at t = .1/.3/.5/.7/.9 keep the widest active keycap ("Practice")
+// clear of the screen edge on a 360 px phone.
 //
 // ARC_SEATS: button centers, taken from the Bézier at each t — the row rides the curve.
 // ARC_TILTS: the curve's tangent angle at each seat, so icons/labels lie along the arc.
+const ARC_PATH = "M34 62 Q200 27 366 62";
 const ARC_SEATS = [
-  { left: "11.7%", top: "57.4%" },
-  { left: "30.9%", top: "47.7%" },
+  { left: "16.8%", top: "55.7%" },
+  { left: "33.4%", top: "47.3%" },
   { left: "50.0%", top: "44.5%" },
-  { left: "69.1%", top: "47.7%" },
-  { left: "88.3%", top: "57.4%" },
+  { left: "66.6%", top: "47.3%" },
+  { left: "83.2%", top: "55.7%" },
 ];
-const ARC_TILTS = ["-9.6deg", "-4.83deg", "0deg", "4.83deg", "9.6deg"];
+const ARC_TILTS = ["-9.57deg", "-4.82deg", "0deg", "4.82deg", "9.57deg"];
 
 // The workspace view switch rides its own shallower arc so the dock reads as
 // two stacked curves, as in the reference. Seats are computed at runtime
@@ -679,15 +685,12 @@ export default function Home() {
       </main>
 
 <div className="mobile-dock">
-        {/* Composition mirrors the curved-keyboard reference: two circular
-            side buttons flanking a centered segmented pill (here the real
-            instrument switch), floating above an arced bar whose active tab
-            is a compact pill hugging its glyph. Inverted for the dark theme:
-            the reference's dark-pill-on-light-bar becomes ink-on-dark. */}
+        {/* A centered segmented pill (the workspace view switch) with the
+            settings button to its right, floating above an arced bar whose
+            active tab is a compact pill hugging its glyph. The left "local
+            only" lock circle was removed: it looked like a button and did
+            nothing. The privacy note stays on the tuner and analysis cards. */}
         <div className="dock-top">
-          {/* Left circle is a privacy BADGE (mirrors the rail's "Local only"
-              dot), deliberately styled flat so it doesn't read as a button. */}
-          <div className="dock-side-button is-badge" aria-hidden="true"><LockKeyhole size={16} /></div>
           <div className="dock-pill" role="group" aria-label="Workspace view">
             <svg className="pill-track" viewBox={`0 0 ${PILL_VIEWBOX.w} ${PILL_VIEWBOX.h}`} aria-hidden="true" focusable="false">
               <defs>
@@ -718,7 +721,7 @@ export default function Home() {
               );
             })}
           </div>
-          <button className="dock-side-button" aria-label="Open Bocal settings" onClick={() => setDownloadCenterOpen(true)}>TU</button>
+          <button className="dock-side-button dock-settings" aria-label="Open settings" title="Settings" onClick={() => setDownloadCenterOpen(true)}><Settings size={20} aria-hidden="true" /></button>
         </div>
         <nav className="mobile-nav is-arc" aria-label="Primary navigation">
           {/* The 4:1 box uses height:0/padding-bottom:25% (NOT the aspect-ratio
@@ -748,10 +751,10 @@ export default function Home() {
                   <stop offset="1" stopColor="rgba(255,255,255,0.07)" />
                 </linearGradient>
               </defs>
-              <path d="M22 62 Q200 27 378 62" fill="none" stroke="#0c0e13" strokeWidth="61" strokeLinecap="round" />
-              <path d="M22 62 Q200 27 378 62" fill="none" stroke="url(#arcFill)" strokeWidth="58" strokeLinecap="round" />
-              <path d="M22 62 Q200 27 378 62" fill="none" stroke="url(#arcSheen)" strokeWidth="56" strokeLinecap="round" />
-              <path d="M22 62 Q200 27 378 62" fill="none" stroke="url(#arcRim)" strokeWidth="58" strokeLinecap="round" />
+              <path d={ARC_PATH} fill="none" stroke="#0c0e13" strokeWidth="61" strokeLinecap="round" />
+              <path d={ARC_PATH} fill="none" stroke="url(#arcFill)" strokeWidth="58" strokeLinecap="round" />
+              <path d={ARC_PATH} fill="none" stroke="url(#arcSheen)" strokeWidth="56" strokeLinecap="round" />
+              <path d={ARC_PATH} fill="none" stroke="url(#arcRim)" strokeWidth="58" strokeLinecap="round" />
             </svg>
             {navItems.map((item, index) => {
               const Icon = item.icon;

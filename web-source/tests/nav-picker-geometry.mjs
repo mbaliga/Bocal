@@ -101,6 +101,104 @@ try {
       await page.screenshot({ path: path.join(shots, `nav-picker-${label}-failure.png`) }).catch(() => undefined);
     } finally { await context.close(); }
   }
+
+  // Dock edges at common phone widths (portrait). A device build showed the
+  // arc cropped on both sides: the bar's round caps reached past the SVG
+  // viewBox and the end keycaps sat too close to the screen edge. Every
+  // painted part of the arc, every seat, the active keycap with its label,
+  // and the settings button must stay at least EDGE px inside the viewport.
+  // The upper layer must not keep page content hidden: after scrolling to
+  // the end, the last content element ends above the top of the dock.
+  const EDGE = 6;
+  for (const width of [360, 393, 412, 430]) for (const theme of ["dark", "light"]) {
+    const label = `edges-${width}-${theme}`;
+    const context = await browser.newContext({ viewport: { width, height: 900 } });
+    const page = await context.newPage();
+    page.setDefaultTimeout(10000);
+    try {
+      await page.addInitScript(({ theme }) => {
+        localStorage.setItem("bocal-onboarding-v2", "complete");
+        localStorage.setItem("bocal-theme", theme);
+        localStorage.setItem("bocal-instrument", "alto-sax");
+      }, { theme });
+      await page.goto(preview.url);
+      await page.locator(".app-shell").waitFor();
+      // The dock's settings button is a recognisable icon with a plain name,
+      // not the old "TU" letters; the decorative lock circle is gone.
+      const settings = page.locator(".dock-top").getByRole("button", { name: "Open settings", exact: true });
+      assert.equal(await settings.count(), 1, `${label}: dock settings button by name`);
+      assert.equal((await settings.innerText()).trim(), "", `${label}: dock settings button shows an icon, not letters`);
+      assert.equal(await settings.locator("svg").count(), 1, `${label}: dock settings button has an icon`);
+      assert.equal(await page.locator(".dock-top .is-badge, .dock-top > div[aria-hidden='true']").count(), 0, `${label}: no decorative badge in the dock`);
+      for (let digit = 1; digit <= 5; digit++) {
+        await page.locator(`.mobile-nav button[aria-keyshortcuts="${digit}"]`).click();
+        await page.waitForTimeout(digit === 2 ? 500 : 300);
+        const geo = await page.evaluate(async () => {
+          const box = (el) => el.getBoundingClientRect().toJSON();
+          const svg = document.querySelector(".mobile-nav .arc-shape");
+          const svgBox = svg.getBoundingClientRect();
+          const scale = svgBox.width / svg.viewBox.baseVal.width;
+          const paths = [...svg.querySelectorAll("path")];
+          const halfStroke = Math.max(...paths.map((p) => Number(p.getAttribute("stroke-width")) || 0)) / 2;
+          const bbox = paths[0].getBBox();
+          const arc = {
+            left: svgBox.left + (bbox.x - halfStroke) * scale,
+            right: svgBox.left + (bbox.x + bbox.width + halfStroke) * scale,
+            // The SVG clips what falls outside its viewBox, so the painted
+            // bar must also fit the viewBox or its ends look cut off.
+            inViewBox: bbox.x - halfStroke >= 0 && bbox.x + bbox.width + halfStroke <= svg.viewBox.baseVal.width,
+          };
+          const active = document.querySelector(".mobile-nav button.is-active");
+          const out = {
+            vw: document.documentElement.clientWidth,
+            arc,
+            seats: [...document.querySelectorAll(".mobile-nav button")].map(box),
+            active: active ? { rect: box(active), label: active.querySelector("span")?.getBoundingClientRect().toJSON() } : null,
+            settings: box(document.querySelector(".dock-settings")),
+            pill: box(document.querySelector(".dock-pill")),
+          };
+          const scroller = document.scrollingElement;
+          scroller.scrollTop = scroller.scrollHeight;
+          await new Promise((resolve) => setTimeout(resolve, 150));
+          const dockTop = document.querySelector(".mobile-dock").getBoundingClientRect().top;
+          let lastBottom = -Infinity;
+          let last = "";
+          for (const el of document.querySelectorAll("main *")) {
+            if (el.closest("svg") && el.tagName.toLowerCase() !== "svg") continue;
+            if (el.children.length && !/^(button|input|select|textarea|canvas|svg|p|h1|h2|h3|label|a)$/i.test(el.tagName)) continue;
+            const style = getComputedStyle(el);
+            if (style.visibility === "hidden" || style.position === "fixed") continue;
+            const r = el.getBoundingClientRect();
+            if (r.width === 0 || r.height === 0) continue;
+            if (r.bottom > lastBottom) { lastBottom = r.bottom; last = `${el.tagName}.${typeof el.className === "string" ? el.className : ""}`; }
+          }
+          out.clearance = { dockTop, lastBottom, last };
+          scroller.scrollTop = 0;
+          return out;
+        });
+        const inside = (r, what) => assert.ok(r.left >= EDGE && r.right <= geo.vw - EDGE,
+          `${label} ws${digit}: ${what} is within ${EDGE}px of the screen edge (left ${r.left.toFixed(1)}, right ${r.right.toFixed(1)}, viewport ${geo.vw})`);
+        assert.ok(geo.arc.inViewBox, `${label} ws${digit}: the arc's stroke runs past its SVG viewBox and gets clipped`);
+        inside(geo.arc, "the arc bar");
+        geo.seats.forEach((r, i) => inside(r, `arc seat ${i + 1}`));
+        assert.ok(geo.active, `${label} ws${digit}: an active keycap`);
+        inside(geo.active.rect, "the active keycap");
+        assert.ok(geo.active.label && geo.active.label.width > 0, `${label} ws${digit}: the active keycap shows its label`);
+        inside(geo.active.label, "the active keycap label");
+        inside(geo.settings, "the settings button");
+        inside(geo.pill, "the view pill");
+        assert.ok(geo.settings.width >= 44 && geo.settings.height >= 44, `${label} ws${digit}: settings button is at least 44px`);
+        assert.ok(geo.clearance.lastBottom <= geo.clearance.dockTop,
+          `${label} ws${digit}: last content (${geo.clearance.last}) ends at ${geo.clearance.lastBottom.toFixed(1)}, under the dock top ${geo.clearance.dockTop.toFixed(1)}`);
+        checks++;
+      }
+      await page.screenshot({ path: path.join(shots, `dock-${label}.png`) });
+      console.log(`PASS ${label}`);
+    } catch (e) {
+      failures.push(`${label}: ${e.message}`);
+      await page.screenshot({ path: path.join(shots, `dock-${label}-failure.png`) }).catch(() => undefined);
+    } finally { await context.close(); }
+  }
 } finally { await browser.close(); await preview.close(); }
 assert.deepEqual(failures, [], "nav/picker geometry failures");
 console.log(`${checks} nav/picker geometry checks passed.`);
