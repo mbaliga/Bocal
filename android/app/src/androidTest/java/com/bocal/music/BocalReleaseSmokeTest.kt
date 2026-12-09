@@ -140,7 +140,7 @@ class BocalReleaseSmokeTest {
 
     @Test fun systemBackClosesSettingsBeforeLeavingTheApp() {
         ready()
-        requireJavascriptTrue("document.querySelector('[aria-label=\"Open settings and handoff\"]').click(); true")
+        requireJavascriptTrue("document.querySelector('.top-bar [aria-label=\"Settings\"]').click(); true")
         awaitTrue("document.querySelector('.download-overlay') !== null")
         pressBack()
         awaitTrue("document.querySelector('.download-overlay') === null")
