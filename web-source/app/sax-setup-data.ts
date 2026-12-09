@@ -197,7 +197,7 @@ export const SAX_SETUP_PARTS: SetupPart[] = [
     variants: [
       {
         id: "neck-c1",
-        name: "C1 · focused",
+        name: "Focused neck (C1)",
         eyebrow: "Smallest bore taper",
         summary: "Maximum control, quick response, strong intonation support and a focused centre.",
         useCase: "A useful reference for players who prioritise precision, stable pitch and a compact tonal core.",
@@ -215,7 +215,7 @@ export const SAX_SETUP_PARTS: SetupPart[] = [
       },
       {
         id: "neck-e1",
-        name: "E1 · balanced",
+        name: "Balanced neck (E1)",
         eyebrow: "Gradual bore taper",
         summary: "Controlled airflow, quick response, dependable intonation and moderate flexibility.",
         useCase: "A versatile middle ground for learners who are still discovering how much focus or freedom they prefer.",
@@ -233,7 +233,7 @@ export const SAX_SETUP_PARTS: SetupPart[] = [
       },
       {
         id: "neck-v1",
-        name: "V1 · expressive",
+        name: "Expressive neck (V1)",
         eyebrow: "Largest bore",
         summary: "Free-blowing and highly flexible, with a wider dynamic range and palette of expression.",
         useCase: "For players who want more room to shape dynamics and colour and can supply consistent air support.",

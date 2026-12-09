@@ -17,7 +17,8 @@ test("the public handoff and Android release gate point to repository-owned sour
   assert.match(page, /\/downloads\/BOCAL_HANDOFF\.md/);
   assert.doesNotMatch(page, /\/downloads\/Bocal-native-debug\.apk/);
   assert.match(page, /Android release promotion is pending/);
-  assert.match(page, /Settings & model library/i);
+  // Project material sits in a closed "For developers" section of Settings.
+  assert.match(page, /<details className="settings-developer"[\s\S]{0,200}?<summary>For developers<\/summary>/);
   assert.match(page, /Only models with usable rights and player-checked keywork/i);
 });
 
@@ -28,7 +29,10 @@ test("the release workflow cannot silently skip its production gates", async () 
   assert.match(workflow, /npm run test:e2e/);
   assert.match(workflow, /npm run test:theme/);
   assert.match(workflow, /Missing release signing secrets/);
-  assert.match(workflow, /connectedDebugAndroidTest/);
+  // The instrumented suite (connectedDebugAndroidTest's tests) is built with
+  // assembleDebugAndroidTest and run on the emulator by run-emulator-smoke.sh.
+  assert.match(workflow, /assembleDebugAndroidTest/);
+  assert.match(workflow, /bash scripts\/run-emulator-smoke\.sh/);
   assert.match(workflow, /\.\/verify-aab\.sh app\/build\/outputs\/bundle\/release\/app-release\.aab/);
 });
 
@@ -48,6 +52,8 @@ test("the shipping Android tree (/android) is a hardened, local-first WebView sh
     "utf8",
   );
   assert.match(manifest, /RECORD_AUDIO/);
+  // WebView audio capture needs it alongside RECORD_AUDIO (normal permission, no prompt).
+  assert.match(manifest, /uses-permission[^>]+MODIFY_AUDIO_SETTINGS/);
   assert.doesNotMatch(manifest, /uses-permission[^>]+INTERNET/);
   assert.match(betaManifest, /uses-permission[^>]+INTERNET/);
   assert.match(manifest, /android:allowBackup="false"/);

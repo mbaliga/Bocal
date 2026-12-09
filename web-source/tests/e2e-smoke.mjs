@@ -52,10 +52,9 @@ try {
         await page.waitForTimeout(digit === 2 ? 500 : 150);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 1), `${label}: horizontal overflow in workspace ${digit}`);
         if (size.width < 681 || size.height <= 520) {
+          // The landscape arc and the portrait arc dock's tab bar are always in the markup.
           assert.equal(await page.locator(".mobile-nav .arc-shape > path").count(), 4, "The persistent four-layer navigation arc is missing");
-          // .dock-pill is rendered unconditionally in .mobile-dock, outside the
-          // per-mode switch, so check it on every workspace, not just Tune.
-          assert.equal(await page.locator(".dock-pill .pill-track > path").count(), 2, "The workspace-view pill arc is missing");
+          assert.equal(await page.locator(".arc-dock-art .arc-tab-band").count(), 1, "The arc dock's tab bar is missing");
         }
       }
       if (instrumentId === "vocal" && size.name === "tall-phone") {
@@ -163,7 +162,8 @@ try {
     finally { await context.close(); }
   }
 
-  // Tune on phones: the start control is inside the first screen, above the dock.
+  // Tune on phones: the one start control is the dock's floating button, on
+  // screen and clear of the tab bar; the tuner card has no start button of its own.
   for (const size of [{ width: 412, height: 915 }, { width: 360, height: 740 }]) {
     const context = await browser.newContext({ viewport: size });
     try {
@@ -176,14 +176,16 @@ try {
       await page.goto(preview.url);
       await page.locator(".app-shell").waitFor();
       await page.waitForTimeout(300);
-      const start = page.locator(".tuner-card .listen-button-top");
+      const start = page.getByRole("button", { name: "Start live tuner", exact: true });
+      assert.equal(await start.count(), 1, `${size.width}x${size.height}: one start control on Tune`);
       assert.equal(await start.isVisible(), true, `${size.width}x${size.height}: the start control is visible on Tune`);
+      assert.equal(await start.evaluate((b) => b.matches(".mobile-dock .arc-fab")), true, `${size.width}x${size.height}: the start control is the dock's floating button`);
       const box = await start.boundingBox();
-      const dock = await page.locator(".mobile-nav").boundingBox();
       assert.ok(box && box.x >= 0 && box.x + box.width <= size.width, `${size.width}x${size.height}: start control is inside the viewport width`);
       assert.ok(box.y >= 0 && box.y + box.height <= size.height, `${size.width}x${size.height}: start control is inside the first viewport`);
-      assert.ok(box.height >= 44, `${size.width}x${size.height}: start control keeps a 44 px target (${box.height})`);
-      assert.ok(dock && box.y + box.height <= dock.y, `${size.width}x${size.height}: start control is above the dock`);
+      assert.ok(box.height >= 44 && box.width >= 44, `${size.width}x${size.height}: start control keeps a 44 px target (${box.width}x${box.height})`);
+      const onTop = await start.evaluate((b) => { const r = b.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === b; });
+      assert.ok(onTop, `${size.width}x${size.height}: nothing covers the start control`);
       results.push({ label: `tune-start-reachable-${size.width}x${size.height}`, passed: true });
     } catch (error) { errors.push(`tune start ${size.width}x${size.height}: ${error.message}`); }
     finally { await context.close(); }
@@ -232,7 +234,9 @@ try {
       const meter = page.locator(".tracker-diagnostics [role='meter']");
       await meter.waitFor();
       assert.match(await meter.getAttribute("aria-valuetext"), /decibels full scale/, `${label}: level meter labels itself in dBFS`);
-      assert.match((await page.locator(".tracker-diagnostics").innerText()), /dBFS/, `${label}: level meter shows a dBFS reading`);
+      // The visible label is a plain word now (Silent / Quiet / Good / Loud),
+      // not a dBFS figure; the exact level stays in aria-valuetext.
+      assert.match((await page.locator(".tracker-diagnostics").innerText()), /Mic level[\s\S]*(Silent|Quiet|Good|Loud|Too loud)/i, `${label}: level meter shows a plain mic level`);
 
       const picker = page.locator(".target-lock-picker select");
       await picker.waitFor();
@@ -312,12 +316,12 @@ try {
     } catch (error) { errors.push(`${label}: ${error.message}`); }
     finally { await context.close(); }
   }
-  // The upper dock pill switches the view inside the workspace on screen.
-  // On an alto sax: Concert on Tune agrees with the Readout control, Spectrum
-  // on Analyze changes the analysis view, Challenge in the Lab starts the
-  // challenge, and a reload brings each workspace back on its last seat.
+  // The dock's second level switches a real mode of the screen on display.
+  // On an alto sax: Concert on Tune agrees with the Readout control,
+  // Challenge in the Lab starts the challenge, and a reload brings both back.
+  // Pulse, Analyze and Practice have the tab bar alone.
   for (const theme of ["dark", "light"]) {
-    const label = `context-pill-${theme}`;
+    const label = `dock-second-level-${theme}`;
     const context = await browser.newContext({ viewport: { width: 412, height: 915 } });
     try {
       const page = await context.newPage();
@@ -336,16 +340,17 @@ try {
       await page.goto(preview.url);
       await page.locator(".app-shell").waitFor();
       await page.waitForTimeout(300);
-      const pill = page.getByRole("group", { name: "Workspace view" });
-      const seat = (name) => pill.getByRole("button", { name, exact: true });
+      const level = page.locator(".mobile-dock .arc-seg");
+      const seat = (name) => level.getByRole("button", { name, exact: true });
       const pressed = async (name) => (await seat(name).getAttribute("aria-pressed")) === "true";
+      const names = () => level.getByRole("button").evaluateAll((els) => els.map((el) => el.getAttribute("aria-label")));
       const go = async (digit) => {
         const nav = page.locator(`.mobile-nav button[aria-keyshortcuts="${digit}"]`);
         await nav.click();
         await page.waitForFunction((s) => document.querySelector(s)?.getAttribute("aria-current") === "page", `.mobile-nav button[aria-keyshortcuts="${digit}"]`);
       };
       // Tune: Written / Concert is the Readout control in Calibration.
-      assert.deepEqual(await pill.getByRole("button").allInnerTexts(), ["Written", "Concert"], `${label}: Tune pair`);
+      assert.deepEqual(await names(), ["Written", "Concert"], `${label}: Tune pair`);
       assert.equal(await pressed("Written"), true, `${label}: Written is the default`);
       await seat("Concert").click();
       assert.equal(await pressed("Concert"), true);
@@ -353,57 +358,49 @@ try {
       const readout = page.getByRole("radiogroup", { name: "Readout pitch space" });
       assert.equal(await readout.getByRole("radio", { name: "Concert" }).getAttribute("aria-checked"), "true", `${label}: the in-view Readout control shows Concert`);
       await readout.getByRole("radio", { name: "Written" }).click();
-      assert.equal(await pressed("Written"), true, `${label}: the pill follows the in-view control`);
+      assert.equal(await pressed("Written"), true, `${label}: the dock follows the in-view control`);
       await seat("Concert").click();
-      // Analyze: Waveform / Spectrum is the analysis view.
+      // Pulse, Analyze, Practice: no second level.
+      for (const digit of [3, 4, 5]) {
+        await go(digit);
+        assert.equal(await level.count(), 0, `${label}: workspace ${digit} has the tab bar alone`);
+      }
+      // Analyze's own view buttons expose their pressed state (review fix).
       await go(4);
-      assert.deepEqual(await pill.getByRole("button").allInnerTexts(), ["Waveform", "Spectrum"], `${label}: Analyze pair`);
-      assert.equal(await pressed("Waveform"), true);
-      await seat("Spectrum").click();
-      assert.equal(await pressed("Spectrum"), true);
-      await page.locator(".analysis-card button.is-active", { hasText: "Spectrum" }).waitFor();
-      assert.equal(await page.locator(".analysis-card button.is-active", { hasText: "Waveform" }).count(), 0, `${label}: only Spectrum is active in the view`);
       await page.locator(".analysis-card button", { hasText: "Harmonics" }).click();
-      assert.equal(await pressed("Spectrum") || await pressed("Waveform"), false, `${label}: neither seat claims the Harmonics view`);
-      await seat("Spectrum").click();
+      assert.equal(await page.locator(".analysis-card button[aria-pressed='true']", { hasText: "Harmonics" }).count(), 1, `${label}: the in-page view button exposes its pressed state`);
+      await page.locator(".analysis-card button", { hasText: "Waveform" }).click();
       // Lab: Learn / Challenge is the trainer mode.
       await go(2);
       await page.getByRole("heading", { name: "See exactly which keys to press." }).waitFor();
-      assert.deepEqual(await pill.getByRole("button").allInnerTexts(), ["Learn", "Challenge"], `${label}: Lab pair`);
+      assert.deepEqual(await names(), ["Learn", "Challenge"], `${label}: Lab pair`);
       assert.equal(await pressed("Learn"), true);
       assert.equal(await page.getByText("Build this fingering").count(), 0, `${label}: no challenge yet`);
       await seat("Challenge").click();
       await page.getByText("Build this fingering").first().waitFor();
       assert.equal(await pressed("Challenge"), true);
-      await page.locator(".lab-mode-switch button.is-active", { hasText: "Challenge" }).waitFor();
-      // Pulse and Practice: the pill scrolls to a real section and moves focus to its heading.
-      await go(3);
-      assert.deepEqual(await pill.getByRole("button").allInnerTexts(), ["Metronome", "Sequences"], `${label}: Pulse pair`);
-      await seat("Sequences").click();
-      await page.waitForFunction(() => document.activeElement?.id === "metronome-sequences-title");
-      await go(5);
-      assert.deepEqual(await pill.getByRole("button").allInnerTexts(), ["Today", "Log"], `${label}: Practice pair`);
-      await seat("Log").click();
-      await page.waitForFunction(() => document.activeElement?.id === "practice-log-title");
+      // At phone width the in-page switch is hidden (the dock's second level
+      // is the one Learn / Challenge control), but it still follows the dock.
+      await page.locator(".lab-mode-switch button.is-active", { hasText: "Challenge" }).waitFor({ state: "attached" });
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 1), `${label}: no horizontal overflow`);
       await page.waitForTimeout(300);
-      // Reload: every workspace comes back on its last seat.
+      // Reload: both come back on their last segment.
       await page.reload();
       await page.locator(".app-shell").waitFor();
       await page.waitForTimeout(400);
       assert.equal(await pressed("Concert"), true, `${label}: Tune keeps Concert after a reload`);
-      await go(4);
-      assert.equal(await pressed("Spectrum"), true, `${label}: Analyze keeps Spectrum after a reload`);
-      await page.locator(".analysis-card button.is-active", { hasText: "Spectrum" }).waitFor();
       await go(2);
       await page.getByText("Build this fingering").first().waitFor();
       assert.equal(await pressed("Challenge"), true, `${label}: Lab keeps Challenge after a reload`);
+      // Each workspace opens at its top (review fix).
       await go(3);
-      assert.equal(await pressed("Sequences"), true, `${label}: Pulse keeps Sequences after a reload`);
+      await page.waitForTimeout(300);
+      assert.equal(await page.evaluate(() => window.scrollY), 0, `${label}: Pulse opens at the top`);
       await go(5);
-      assert.equal(await pressed("Log"), true, `${label}: Practice keeps Log after a reload`);
+      await page.waitForTimeout(300);
+      assert.equal(await page.evaluate(() => window.scrollY), 0, `${label}: Practice opens at the top`);
       // The header picker stays the only instrument chooser.
-      assert.equal(await pill.getByRole("button", { name: /sax|oboe|flute|clarinet|vocal/i }).count(), 0, `${label}: the pill no longer lists instruments`);
+      assert.equal(await page.locator(".mobile-dock").getByRole("button", { name: /sax|oboe|flute|clarinet|vocal|instrument/i }).count(), 0, `${label}: the dock lists no instruments`);
       assert.deepEqual(pageErrors, [], `${label}: browser errors`);
       results.push({ label, passed: true });
     } catch (error) { errors.push(`${label}: ${error.message}`); }

@@ -274,7 +274,7 @@ export const INSTRUMENTS: Record<InstrumentId, InstrumentProfile> = {
     pitchLabel: "Any key",
     writtenOffset: 0,
     clef: "treble",
-    tunerDescription: "The harmonica is a concert-pitch instrument, so written and sounding notes match. Pick your key in the Chart tab.",
+    tunerDescription: "The harmonica is a concert-pitch instrument, so written and sounding notes match. Pick your key in the Lab tab.",
     labTier: "harmonica",
     labStatus: "Hole chart for twelve keys, computed from the standard Richter layout · not teacher-reviewed",
     // The union of every key's C4-C7 window shifted by the key (G3 up to

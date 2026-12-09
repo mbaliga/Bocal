@@ -1,0 +1,131 @@
+/* Phone portrait arc dock (ArcDock.tsx), after the owner's prototype
+   docs/design/arc-dock-prototype.html. The drawing is one SVG in dock units
+   (viewBox 420 wide, bottom edge = screen bottom) scaled to the viewport
+   width, so every phone gets the prototype's proportions. Heights come from
+   100vw, never from vh/dvh, so a WebView laid out with a 0 px height still
+   gets a real dock.
+
+   "Portrait phone" is every width up to 680 px that is not the short
+   landscape layout of compact-layout.css (landscape, 200-520 px tall). A
+   0 px layout height (forceZeroLayoutHeight) counts as portrait.
+
+   Dock heights in units (arc-dock-geometry.ts DOCK_HEIGHT): tab bar alone
+   114, with the floating button 140, with the second level 152. The page's
+   bottom padding is the same, so nothing stays hidden under the dock. */
+
+/* Outside portrait phones the arc dock's own parts are not shown: phone
+   landscape keeps the single rotated arc, wider screens the side bar. */
+.arc-dock-art, .arc-seg, .arc-fab { display: none; }
+
+.arc-dock {
+  /* Dark (the app's default): the prototype's object with its tones turned
+     over. Every icon and label meets WCAG AA against its own fill. */
+  --arc-tab-band: #232327;
+  --arc-seg-band: #26262b;
+  --arc-tab-ind: #d9d8de;
+  --arc-seg-ind: #3a3a41;
+  --arc-icon: #a8a8ae;
+  --arc-icon-on: #1c1c1e;
+  --arc-label: #a8a8ae;
+  --arc-label-on: #f4f3f0;
+  --arc-fab: #2a2a2f;
+  --arc-fab-ink: #ecebe8;
+  --arc-shadow: #000000;
+  --arc-shadow-opacity: .5;
+  --arc-fade: var(--black);
+}
+html[data-theme="light"] .arc-dock {
+  /* Light: the prototype's colours. */
+  --arc-tab-band: #fafafb;
+  --arc-seg-band: #f9f9fb;
+  --arc-tab-ind: #acabb0;
+  --arc-seg-ind: #d5d4d9;
+  --arc-icon: #3a3a3c;
+  --arc-icon-on: #ffffff;
+  --arc-label: #3d3d40;
+  --arc-label-on: #1c1c1e;
+  --arc-fab: #f8f7fc;
+  --arc-fab-ink: #1c1c1e;
+  --arc-shadow: #2b2b33;
+  --arc-shadow-opacity: .16;
+}
+
+.arc-dock .arc-dock-shadow { flood-color: var(--arc-shadow); flood-opacity: var(--arc-shadow-opacity); }
+.arc-dock .arc-dock-fade-stop { stop-color: var(--arc-fade); }
+.arc-dock .arc-tab-band { stroke: var(--arc-tab-band); }
+.arc-dock .arc-tab-indicator { stroke: var(--arc-tab-ind); }
+.arc-dock .arc-tab-icon { color: var(--arc-icon); transition: color .25s; }
+.arc-dock .arc-tab-icon[data-on="1"] { color: var(--arc-icon-on); }
+.arc-dock .arc-seg-band { stroke: var(--arc-seg-band); }
+.arc-dock .arc-seg-indicator { stroke: var(--arc-seg-ind); }
+.arc-dock .arc-seg-label { font-family: inherit; -webkit-user-select: none; user-select: none; }
+.arc-dock .arc-seg-label textPath { fill: currentColor; color: var(--arc-label); font-weight: 500; }
+.arc-dock .arc-seg-label textPath[data-on="1"] { color: var(--arc-label-on); font-weight: 600; }
+.arc-dock .arc-fab-art { color: var(--arc-fab-ink); }
+.arc-dock .arc-fab-art circle { fill: var(--arc-fab); }
+
+@media (max-width: 680px) and (orientation: portrait), (max-width: 680px) and (max-height: 199px), (max-width: 680px) and (min-height: 521px) {
+  .app-shell.dock-tabs { padding-bottom: calc(100vw * 114 / 420); }
+  .app-shell.dock-button { padding-bottom: calc(100vw * 140 / 420); }
+  .app-shell.dock-segments { padding-bottom: calc(100vw * 152 / 420); }
+
+  /* The tuner card's own start buttons give way to the dock's one floating
+     button, so there is a single start control on a phone. */
+  .app-shell .tuner-card .listen-button-top,
+  .app-shell .tuner-card .listen-button-main { display: none; }
+
+  .app-shell .mobile-dock.arc-dock {
+    display: block; position: fixed; left: 0; right: 0; bottom: 0; top: auto;
+    width: auto; max-width: none; height: calc(100vw * 114 / 420); margin: 0;
+    transform: none; z-index: 50; pointer-events: none;
+  }
+  .app-shell .mobile-dock.arc-dock.is-button { height: calc(100vw * 140 / 420); }
+  .app-shell .mobile-dock.arc-dock.is-segments { height: calc(100vw * 152 / 420); }
+  .app-shell .mobile-dock.arc-dock::before { content: none; display: none; }
+
+  .app-shell .arc-dock .arc-dock-art {
+    display: block; position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+    overflow: visible; pointer-events: none;
+  }
+
+  /* The nav and its box cover the dock; the buttons inside are placed in
+     dock units by ArcDock.tsx (custom properties, percentages of the dock). */
+  .app-shell .arc-dock .mobile-nav.is-arc {
+    display: block; position: absolute; left: 0; top: 0; right: 0; bottom: 0;
+    width: auto; height: auto; padding: 0; margin: 0; transform: none;
+    background: none; border: 0; border-radius: 0; box-shadow: none; backdrop-filter: none;
+    pointer-events: none;
+  }
+  .app-shell .arc-dock .mobile-nav.is-arc::before { content: none; }
+  .app-shell .arc-dock .arc-inner { display: block; position: absolute; left: 0; top: 0; right: 0; bottom: 0; transform: none; }
+  .app-shell .arc-dock .arc-shape { display: none; }
+  .app-shell .arc-dock .arc-seg { display: block; position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; }
+
+  .app-shell .arc-dock .mobile-nav.is-arc button,
+  .app-shell .arc-dock .mobile-nav.is-arc button.is-active,
+  .app-shell .arc-dock .mobile-nav.is-arc button.is-active:active,
+  .app-shell .arc-dock .arc-seg button,
+  .app-shell .arc-dock .arc-fab {
+    display: block; position: absolute; top: auto; right: auto;
+    min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0;
+    border-radius: 999px; background: transparent; box-shadow: none; color: transparent;
+    font-size: 0; animation: none; cursor: pointer; pointer-events: auto;
+    touch-action: none; -webkit-tap-highlight-color: transparent;
+  }
+  .app-shell .arc-dock .mobile-nav.is-arc button,
+  .app-shell .arc-dock .mobile-nav.is-arc button.is-active,
+  .app-shell .arc-dock .mobile-nav.is-arc button.is-active:active {
+    left: var(--arc-left); bottom: var(--arc-bottom); width: var(--arc-width); height: var(--arc-height);
+    transform: rotate(var(--arc-turn));
+  }
+  /* The icons are drawn in the SVG; the buttons are the touch and focus targets. */
+  .app-shell .arc-dock .mobile-nav.is-arc button > * { display: none; }
+  .app-shell .arc-dock .mobile-nav.is-arc button::after { content: none; }
+  .app-shell .arc-dock .arc-fab { border-radius: 50%; }
+
+  .app-shell .arc-dock .mobile-nav.is-arc button:focus-visible,
+  .app-shell .arc-dock .arc-seg button:focus-visible,
+  .app-shell .arc-dock .arc-fab:focus-visible {
+    outline: 2px solid var(--cyan); outline-offset: -3px;
+  }
+}

@@ -100,6 +100,7 @@ settings and policies. Bocal adds nothing to it.
 | Permission | Why |
 |---|---|
 | `RECORD_AUDIO` | To hear the note you play or sing, so the app can show your pitch and tone. Analysed live; recorded only when you press Record take, and only to your device. |
+| `MODIFY_AUDIO_SETTINGS` | Granted at install. Lets the app's built-in web view open the microphone when you start the tuner. It does not record anything by itself. |
 | `VIBRATE` | Granted at install. Used only when you turn on the metronome's Feel the beat switch, which is off each time you open that screen. |
 
 The app asks for no location, contacts, storage, camera or network permission.

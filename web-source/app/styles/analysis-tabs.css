@@ -1,0 +1,23 @@
+/* Analyze view tabs at phone width (review fix). The four tabs were one
+   445 px row in a 350 px header, so "Spectrogram" was cut to a sliver and
+   focusing it scrolled the whole card sideways. They now wrap to a 2x2 grid,
+   and the card clips instead of scrolling. */
+@media (max-width: 680px) {
+  .analysis-grid .analysis-card > header {
+    flex-wrap: wrap;
+  }
+  .analysis-grid .analysis-card .analysis-tabs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .analysis-grid .analysis-card .analysis-tabs button {
+    justify-content: center;
+    min-height: 44px;
+    font-size: 0.8125rem;
+  }
+  .analysis-grid .analysis-card {
+    overflow: hidden;
+    overflow: clip;
+  }
+}

@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  ArrowLeft,
   Box,
   ExternalLink,
   Eye,
@@ -24,6 +23,7 @@ import { ModelLookPanel } from "./ModelLookPanel";
 import { defaultOboeLook, loadModelLook, saveModelLook, type ModelLook } from "./model-looks";
 import type { NotationSystem } from "./notation";
 import "./styles/model-look.css";
+import "./styles/model-stage.css";
 
 const OBOE_VIEWS: Array<{ id: InstrumentViewId; label: string }> = [
   { id: "front", label: "Front" },
@@ -51,7 +51,7 @@ export function OboeLab({
   instrumentId?: InstrumentId;
   notation?: NotationSystem;
   saTonic?: number;
-  /** Optional: the camera preset the dock pill holds. Leave both out and the lab keeps its own choice. */
+  /** Optional: a camera preset chosen from outside. Leave both out and the lab keeps its own choice. */
   viewPreset?: InstrumentViewId;
   onViewPresetChange?: (next: InstrumentViewId) => void;
 }) {
@@ -102,7 +102,7 @@ export function OboeLab({
     <div className="sax-lab-view oboe-lab-view">
       <header className="lab-header">
         <div>
-          <button className="back-link" onClick={onBack}><ArrowLeft size={15} /> Tuner</button>
+          <button className="back-link" onClick={onBack}>Go to Tune</button>
           <p className="eyebrow">Instrument lab · {instrument.name} anatomy preview</p>
           <h1>Explore the {instrument.shortName.toLowerCase()} up close.</h1>
           <p>Turn the {isOboe ? "oboe" : "model"}, zoom in, and tap the keywork to see how it is put together. A fingering chart is below, checked against published references but not yet by an oboe teacher.</p>
@@ -155,7 +155,7 @@ export function OboeLab({
               <strong>Howarth S20C</strong>
               <span>Uniform bronze study · source geometry preserved</span>
             </div>
-            <div className="drag-hint"><Rotate3D size={15} /> Drag to orbit</div>
+            <div className="drag-hint"><Rotate3D size={15} /> <span className="drag-hint-fine">Drag to orbit</span><span className="drag-hint-touch">Swipe sideways to turn</span></div>
           </section>
           <ModelLookPanel look={look} onChange={updateLook} instrumentKind="oboe" />
         </div>
