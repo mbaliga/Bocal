@@ -14,7 +14,22 @@ test -n "$app" && test -n "$tests"
 adb install -r "$app"
 adb install -r "$tests"
 adb logcat -c || { sleep 3; adb logcat -c || true; }
-adb shell am instrument -w -r com.asoc.bocal.test/androidx.test.runner.AndroidJUnitRunner | tee qa/reports/android/instrumentation.txt
+# Time-box the run so a wedged app still leaves evidence: on timeout, dump
+# every thread of the app (SIGQUIT writes ANR-style traces) before collect().
+status=0
+timeout "${BOCAL_INSTRUMENT_TIMEOUT:-600}" adb shell am instrument -w -r com.asoc.bocal.test/androidx.test.runner.AndroidJUnitRunner | tee qa/reports/android/instrumentation.txt || status=$?
+if [ "$status" = 124 ] || ! grep -Eq '^OK \(|FAILURES!!!' qa/reports/android/instrumentation.txt; then
+  echo "Instrumentation did not finish; dumping app threads." >&2
+  pid=$(adb shell pidof com.asoc.bocal | tr -d '\r' || true)
+  adb shell dumpsys activity top > qa/reports/android/activity-top.txt 2>&1 || true
+  if [ -n "$pid" ]; then
+    adb root >/dev/null 2>&1 || true; sleep 2
+    adb shell kill -3 "$pid" || true; sleep 5
+    adb shell 'cat /data/anr/*' > qa/reports/android/anr-traces.txt 2>&1 || true
+    adb shell debuggerd -j "$pid" > qa/reports/android/debuggerd-java.txt 2>&1 || true
+  fi
+  exit 1
+fi
 grep -Eq '^OK \([0-9]+ tests?\)' qa/reports/android/instrumentation.txt
 if grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' qa/reports/android/instrumentation.txt; then exit 1; fi
 printf 'source_sha=%s\napi=%s\nphysical_device=false\nrelease_signing=false\n' "${GITHUB_SHA:-local}" "${BOCAL_EMULATOR_API:-unknown}" > qa/reports/android/BUILD.txt
