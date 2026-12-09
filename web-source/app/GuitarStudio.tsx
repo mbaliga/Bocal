@@ -194,7 +194,7 @@ export function GuitarStudio({ reading, listening, onListen }: { reading: Guitar
   return (
     <div className="content-wrap guitar-studio">
       <section className="section-heading guitar-heading">
-        <div><p className="eyebrow">Learn · Guitar</p><h1>Hear it. Place it. Play it.</h1><p>One tuner, one colour language, and a patient chord player that waits for your root note.</p></div>
+        <div><p className="eyebrow">Lab · Guitar</p><h1>Hear it. Place it. Play it.</h1><p>One tuner, one colour language, and a patient chord player that waits for your root note.</p></div>
         <div className="live-badge"><span className={listening ? "pulse-dot" : "quiet-dot"} /> {listening ? "Listening" : "Ready"}</div>
       </section>
 

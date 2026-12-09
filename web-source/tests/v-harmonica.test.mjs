@@ -101,7 +101,8 @@ test("harmonica copy is wired wherever other tiers have copy", async () => {
   const tuner = await read("../app/TunerView.tsx");
   const page = await read("../app/page.tsx");
   assert.match(tuner, /labTier === "harmonica"/);
-  assert.match(page, /labTier === "harmonica"\) return "Chart"/);
+  // The Lab tab keeps one name for every instrument; its icon follows the harmonica.
+  assert.match(page, /labTier === "harmonica"\) return Columns4/);
   assert.match(page, /labTier === "harmonica" \? <Columns4/);
 });
 

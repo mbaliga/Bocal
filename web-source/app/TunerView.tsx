@@ -17,7 +17,7 @@ import {
   TimerReset,
   Volume2,
 } from "lucide-react";
-import { memo, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { ToneGenerator } from "./ToneGenerator";
 import {
   DAMPING_HINTS,
@@ -34,6 +34,7 @@ import {
 } from "./pitch-engine";
 import { formatCents as formatCentsAt, LEVEL_FLOOR_DBFS, PRECISION_TOLERANCE, type LevelMeter, type PitchReading } from "./useTuner";
 import { clamp, hzToMidi } from "./music-math";
+import { micLevelWord } from "./mic-level";
 import { CORRECTION_COPY, type InstrumentProfile } from "./instruments";
 import StaffNote from "./StaffNote";
 import {
@@ -56,6 +57,7 @@ import {
   type TemperamentId,
 } from "./tuning";
 import "./styles/tuner.css";
+import "./styles/tuner-clarity.css";
 
 const REFERENCE_PRESETS: { hz: number; label: string }[] = [
   { hz: 415, label: "Baroque" },
@@ -282,7 +284,7 @@ const CalibrationPicker = memo(function CalibrationPicker({
       >
         <SlidersHorizontal size={13} />
         <span>Calibration</span>
-        <span className="calibration-summary">{hzLabel} Hz · {profile.label}</span>
+        <span className="calibration-summary">{hzLabel} Hz · {profile.label === "Equal" ? "Equal temperament (standard)" : profile.label}</span>
         <ChevronDown size={14} className={open ? "is-open" : ""} />
       </button>
       {open && (
@@ -615,6 +617,29 @@ export const TunerView = memo(function TunerView({
   // else the concert pitch of the note currently showing.
   const pitchPipeMidi = lockedTargetMidi ?? reading?.concertMidi ?? null;
   const [isPitchPiping, setIsPitchPiping] = useState(false);
+  // When the tuner starts on a short phone, bring the note and the cents
+  // meter into view together, so the flat/sharp needle can be read without
+  // scrolling while holding the instrument. The meter now sits right under
+  // the note; this covers screens where even that is below the dock.
+  const scaleRef = useRef<HTMLDivElement>(null);
+  const readoutRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!listening) return;
+    const frame = window.requestAnimationFrame(() => {
+      const scale = scaleRef.current?.getBoundingClientRect();
+      const readout = readoutRef.current?.getBoundingClientRect();
+      if (!scale || !readout) return;
+      const dockTop = document.querySelector(".mobile-dock .dock-top");
+      const dockRect = dockTop && getComputedStyle(dockTop).display !== "none" ? dockTop.getBoundingClientRect() : null;
+      const floor = dockRect && dockRect.height > 0 ? dockRect.top - 8 : window.innerHeight - 8;
+      const overflow = scale.bottom - floor;
+      if (overflow <= 0) return;
+      // Never push the note itself under the top bar.
+      const room = Math.max(0, readout.top - 72);
+      window.scrollBy(0, Math.min(overflow, room));
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [listening]);
   const startPipe = () => {
     if (pitchPipeMidi === null) return;
     setIsPitchPiping(true);
@@ -632,7 +657,7 @@ export const TunerView = memo(function TunerView({
     for (let midi = low; midi <= high; midi += 1) choices.push({ midi, label: fullNoteLabel(midi, "western") });
     return choices;
   }, [instrument.range.minHz, instrument.range.maxHz]);
-  const trackerLabel = !listening ? "Ready" : {
+  const trackerLabel = !listening ? "Tuner off" : {
     calibrating: "Calibrating room",
     silence: "No clear tone",
     acquiring: "Finding note",
@@ -644,7 +669,7 @@ export const TunerView = memo(function TunerView({
     : trackerReading.state === "calibrating"
       ? "Learning the room level"
       : trackerReading.state === "silence"
-        ? "Play one steady note"
+        ? (instrument.id === "vocal" ? "Sing one steady note" : "Play one steady note")
         : trackerReading.state === "acquiring"
           ? "Hold it steady"
           : trackerReading.state === "holding"
@@ -655,7 +680,7 @@ export const TunerView = memo(function TunerView({
                 ? "Relax the pitch"
                 : "Support the air";
   const insight = !listening
-    ? { title: "Play one steady note.", copy: "The display stays blank until Bocal hears a clear pitch." }
+    ? { title: "The tuner is off.", copy: `Tap Start live tuner, then ${instrument.id === "vocal" ? "sing" : "play"} one long note. Bocal shows a note once it is sure what you are ${instrument.id === "vocal" ? "singing" : "playing"}.` }
     : trackerReading.state === "calibrating"
       ? { title: "Give it a second.", copy: "Bocal is checking the room’s noise level before it starts tuning." }
       : trackerReading.state === "silence"
@@ -697,7 +722,9 @@ export const TunerView = memo(function TunerView({
           <h1>Find the center.</h1>
           <p>{instrument.tunerDescription}</p>
         </div>
-        <div className="live-badge"><span className={trackerReading.state === "locked" ? "pulse-dot" : "quiet-dot"} /> {trackerLabel}</div>
+        {/* Only while listening: when the tuner is off, the status line in the
+            card says so once, instead of a second "Ready" badge up here. */}
+        {listening && <div className="live-badge"><span className={trackerReading.state === "locked" ? "pulse-dot" : "quiet-dot"} /> {trackerLabel}</div>}
       </section>
 
       <div className="tuner-grid">
@@ -735,7 +762,7 @@ export const TunerView = memo(function TunerView({
             </button>
           )}
 
-          <div className="note-readout">
+          <div className="note-readout" ref={readoutRef}>
             <button
               type="button"
               className={`note-readout-tap ${isTargetLocked ? "is-target-locked" : ""} ${isPitchPiping ? "is-piping" : ""}`}
@@ -769,38 +796,59 @@ export const TunerView = memo(function TunerView({
                       <sup>{octaveLabel(displayMidi!, notation, saTonic)}</sup>
                     </>
                   ) : (
-                    "—"
+                    <span className="note-empty-label">{listening ? "Listening" : "No note yet"}</span>
                   )}
                 </div>
               )}
             </button>
-            <div className="pitch-detail">
-              <span>{reading ? `${reading.cents > 0 ? "+" : ""}${formatCents(reading.cents)} cents` : "Waiting for a stable tone"}</span>
-              <small>{reading ? `${reading.hz.toFixed(1)} Hz · sounds ${concertNote}` : "No note is shown until confidence passes the lock threshold"}</small>
+            <div className={`pitch-detail ${reading ? "" : "is-idle"}`}>
+              <span>{reading ? `${reading.cents > 0 ? "+" : ""}${formatCents(reading.cents)} cents` : listening ? `Listening. ${instrument.id === "vocal" ? "Sing" : "Play"} one steady note.` : `Tap Start live tuner, then ${instrument.id === "vocal" ? "sing" : "play"} one long note.`}</span>
+              <small>{reading ? `${reading.hz.toFixed(1)} Hz · sounds ${concertNote}` : "Bocal shows a note once it is sure what it hears."}</small>
             </div>
             {pitchPipeMidi !== null && <p className="pitch-pipe-hint">Press and hold to hear it</p>}
-            <div className="target-lock-row">
-              {isTargetLocked && (
-                <button type="button" className="target-lock-badge" onClick={() => onLockTarget(null)}>
-                  <LockKeyhole size={12} /> Locked to {lockedTargetLabel} <span aria-hidden="true">✕</span>
-                </button>
-              )}
-              <label className="target-lock-picker">
-                <span>Target</span>
-                <select
-                  value={lockedTargetMidi ?? ""}
-                  onChange={(event) => onLockTarget(event.target.value === "" ? null : Number(event.target.value))}
-                  aria-label="Lock the tuner to any note"
-                >
-                  <option value="">Off</option>
-                  {targetNoteChoices.map((choice) => (
-                    <option key={choice.midi} value={choice.midi}>
-                      {choice.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+          </div>
+
+          <div
+            ref={scaleRef}
+            className="tune-scale"
+            role="meter"
+            aria-valuemin={-50}
+            aria-valuemax={50}
+            aria-valuenow={reading ? Math.round(reading.cents) : 0}
+            aria-valuetext={reading ? `${formatCents(Math.abs(reading.cents))} cents ${reading.cents < 0 ? "flat" : reading.cents > 0 ? "sharp" : "in tune"}` : "No reading"}
+            aria-label="Pitch deviation in cents"
+          >
+            <div className="scale-labels"><span>−50</span><span>−25</span><strong>0</strong><span>+25</span><span>+50</span></div>
+            <p className="scale-unit">Cents (¢) off the note. 100 cents make one semitone.</p>
+            <div className="scale-track">
+              <span className="center-zone" />
+              <span className="scale-center" />
+              {reading && <span className="pitch-marker" style={{ left: `${markerPosition}%` }}><i /></span>}
             </div>
+            <div className="direction-row"><span>Flatten ↓</span><strong>{inTune && <Check size={15} />}{centerInstruction}</strong><span>Sharpen ↑</span></div>
+          </div>
+
+          <div className="target-lock-row">
+            {isTargetLocked && (
+              <button type="button" className="target-lock-badge" onClick={() => onLockTarget(null)}>
+                <LockKeyhole size={12} /> Locked to {lockedTargetLabel} <span aria-hidden="true">✕</span>
+              </button>
+            )}
+            <label className="target-lock-picker">
+              <span>Target</span>
+              <select
+                value={lockedTargetMidi ?? ""}
+                onChange={(event) => onLockTarget(event.target.value === "" ? null : Number(event.target.value))}
+                aria-label="Lock the tuner to any note"
+              >
+                <option value="">Off</option>
+                {targetNoteChoices.map((choice) => (
+                  <option key={choice.midi} value={choice.midi}>
+                    {choice.label}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
 
           <NotationPicker
@@ -829,24 +877,6 @@ export const TunerView = memo(function TunerView({
             displayMode={displayMode}
             onDisplayModeChange={onDisplayModeChange}
           />
-
-          <div
-            className="tune-scale"
-            role="meter"
-            aria-valuemin={-50}
-            aria-valuemax={50}
-            aria-valuenow={reading ? Math.round(reading.cents) : 0}
-            aria-valuetext={reading ? `${formatCents(Math.abs(reading.cents))} cents ${reading.cents < 0 ? "flat" : reading.cents > 0 ? "sharp" : "in tune"}` : "No reading"}
-            aria-label="Pitch deviation in cents"
-          >
-            <div className="scale-labels"><span>−50</span><span>−25</span><strong>0</strong><span>+25</span><span>+50</span></div>
-            <div className="scale-track">
-              <span className="center-zone" />
-              <span className="scale-center" />
-              {reading && <span className="pitch-marker" style={{ left: `${markerPosition}%` }}><i /></span>}
-            </div>
-            <div className="direction-row"><span>Flatten ↓</span><strong>{inTune && <Check size={15} />}{centerInstruction}</strong><span>Sharpen ↑</span></div>
-          </div>
 
           <section className="pitch-history" aria-label="Pitch history">
             <div className="pitch-history-head">
@@ -893,7 +923,7 @@ export const TunerView = memo(function TunerView({
 
           <div className="tracker-diagnostics" aria-label="Pitch lock diagnostics">
             <div>
-              <span>Input</span>
+              <span>Mic level</span>
               <i
                 role="meter"
                 aria-label="Input level"
@@ -905,10 +935,10 @@ export const TunerView = memo(function TunerView({
                 <b className={level.clipped ? "is-clipping" : ""} style={{ width: `${levelPercent(level.dbfs)}%` }} />
                 <span className="level-peak-mark" aria-hidden="true" style={{ left: `${levelPercent(level.peakDbfs)}%` }} />
               </i>
-              <small>{level.clipped ? "Clipping" : `${Math.round(level.dbfs)} dBFS`}</small>
+              <small>{level.clipped ? "Too loud" : micLevelWord(level.dbfs)}</small>
             </div>
-            <div><span>Confidence</span><strong>{trackerReading.confidence > 0 ? `${Math.round(trackerReading.confidence * 100)}%` : "—"}</strong></div>
-            <div><span>Accepted</span><strong>{acceptedFrames}</strong></div>
+            <div><span>Certainty</span><strong>{trackerReading.confidence > 0 ? `${Math.round(trackerReading.confidence * 100)}%` : "—"}</strong></div>
+            <div><span>Steady readings</span><strong>{acceptedFrames}</strong></div>
           </div>
 
           <button className={`listen-button listen-button-main ${listening ? "is-live" : ""}`} onClick={onListen}>
@@ -929,9 +959,12 @@ export const TunerView = memo(function TunerView({
                 <i key={index} className={cents === null ? "is-empty" : ""} style={{ height: cents === null ? "8%" : `${Math.max(12, 100 - Math.abs(cents) * 1.75)}%` }} />
               ))}
             </div>
-            <p className="lock-policy">
-              <LockKeyhole size={13} /> Noise gate · {SENSITIVITY_PRESETS[sensitivity].acquireFrames}-frame lock · {DAMPING_PRESETS[damping].holdMs} ms dropout hold
-            </p>
+            <details className="lock-policy">
+              <summary><LockKeyhole size={13} /> How the tuner decides</summary>
+              <p>
+                Bocal ignores quiet background sound. It shows a note after {SENSITIVITY_PRESETS[sensitivity].acquireFrames} matching readings in a row, and keeps it on screen for {DAMPING_PRESETS[damping].holdMs} ms if the sound drops out.
+              </p>
+            </details>
           </article>
 
           {instrument.id === "guitar" ? (
@@ -969,13 +1002,14 @@ export const TunerView = memo(function TunerView({
         followMidi={trackerReading.state === "locked" ? reading?.concertMidi ?? null : null}
         displayMode={displayMode}
         writtenOffset={instrument.writtenOffset}
+        instrumentId={instrument.id}
       />
 
       <section className="today-strip">
         <div className="today-title"><span>This session</span><strong>Your practice, as it happens.</strong></div>
         <Metric value={formatTime(sessionSeconds)} label="Practice timer" detail={sessionSeconds ? "current session" : "start when ready"} icon={TimerReset} />
-        <Metric value={reading ? `±${formatCents(Math.abs(reading.cents))}¢` : "—"} label="Pitch offset" detail={trackerReading.state === "locked" ? "accepted reading" : "awaiting lock"} icon={Crosshair} />
-        <Metric value={`${acceptedFrames}`} label="Accepted frames" detail="this tuner run" icon={Activity} />
+        <Metric value={reading ? `±${formatCents(Math.abs(reading.cents))}` : "—"} label="Cents off" detail={trackerReading.state === "locked" ? "the note on screen" : "no note yet"} icon={Crosshair} />
+        <Metric value={`${acceptedFrames}`} label="Steady readings" detail="since you pressed Start" icon={Activity} />
       </section>
     </div>
   );

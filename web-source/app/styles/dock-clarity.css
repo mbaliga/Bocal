@@ -1,0 +1,96 @@
+/* Dock clarity (review fixes). Layout and geometry of the arc stay in
+   globals.css and compact-layout.css; this file only:
+   - hides the upper dock layer where the dock is not styled (tablets,
+     unfolded foldables), so it no longer renders as unstyled debris at the
+     end of every page;
+   - keeps the two pill seats from overlapping;
+   - names every arc seat, not only the active one. */
+
+/* The dock is styled only inside (width <= 680px) or short landscape
+   (globals.css). Everywhere else the side rail is the navigation, and the
+   upper layer (lock badge, pill, settings circle) must not render at all. */
+@media (min-width: 681px) and (orientation: portrait),
+       (min-width: 681px) and (min-height: 521px),
+       (min-width: 681px) and (max-height: 199px) {
+  .mobile-dock .dock-top { display: none; }
+}
+
+/* Pill seats: each is capped just under half the pill, and pillSeat() in
+   page.tsx spaces the two centres so the capped boxes cannot overlap. The
+   button must not clip (overflow stays visible): its 44 px hit area is an
+   ::after that reaches past the keycap (touch-targets.css). */
+@media (max-width: 680px), (orientation: landscape) and (min-height: 200px) and (max-height: 520px) {
+  .mobile-dock .dock-pill button {
+    max-width: calc(47% - 2px);
+    padding-inline: 9px;
+  }
+
+  /* Inactive arc seats show their name under the icon. */
+  .mobile-nav.is-arc button:not(.is-active) {
+    flex-direction: column;
+    gap: 2px;
+    padding: 0 4px;
+  }
+  .mobile-nav.is-arc button .arc-label {
+    font-size: 0.6563rem;
+    line-height: 1;
+    font-weight: 600;
+    color: #a9adb6;
+  }
+}
+
+/* In the short-landscape side dock the arc is turned on its side and every
+   seat is counter-rotated; names under the icons would collide there, so
+   that layout keeps its icon-only seats with the active name. */
+@media (orientation: landscape) and (min-height: 200px) and (max-height: 520px) {
+  .mobile-nav.is-arc button .arc-label { display: none; }
+}
+
+/* Tablet side dock (681 px and wider, not short landscape): each name was a
+   chip that only appeared on hover, which a touch screen never does, so only
+   the active seat was named. Every seat now shows its name under the icon. */
+@media (min-width: 681px) and (min-height: 561px) {
+  .app-shell .mobile-nav button {
+    width: 58px;
+    height: 58px;
+    border-radius: 18px;
+    gap: 3px;
+    align-content: center;
+  }
+  .app-shell .mobile-nav button span,
+  .app-shell .mobile-nav button:hover span,
+  .app-shell .mobile-nav button.is-active span {
+    position: static;
+    opacity: 1;
+    transform: none;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: 0.6875rem;
+    line-height: 1;
+  }
+}
+
+/* Tablet rail (681-980 px): the icons used to stand alone, with the name
+   only in a hover title that touch screens never show. */
+@media (min-width: 681px) and (max-width: 980px) {
+  .side-rail .rail-button {
+    flex-direction: column;
+    gap: 3px;
+    height: auto;
+    min-height: 56px;
+    padding: 6px 0;
+  }
+  .side-rail .rail-button span {
+    display: block;
+    font-size: 0.6875rem;
+    line-height: 1.1;
+  }
+}
+
+/* The practice timer button carries the elapsed time while it runs. */
+.session-button-time {
+  font-family: var(--font-geist-mono);
+  font-variant-numeric: tabular-nums;
+}

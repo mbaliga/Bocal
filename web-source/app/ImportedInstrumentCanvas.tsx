@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import "./styles/model-touch.css";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import {
@@ -382,6 +383,12 @@ export function ImportedInstrumentCanvas({
     controls.minDistance = 7.1;
     controls.maxDistance = 17;
     controls.target.set(0, 0, 0);
+    // OrbitControls sets touch-action:none on the canvas, which made every
+    // vertical swipe over the model turn it instead of scrolling the page;
+    // on a phone the model fills most of the screen, so the page got stuck.
+    // pan-y hands vertical swipes back to the page; sideways drags still
+    // orbit the model.
+    renderer.domElement.style.touchAction = "pan-y";
     controls.update();
     controlsRef.current = controls;
     controls.addEventListener("change", () => { needsRenderRef.current = true; });

@@ -142,10 +142,13 @@ export function PracticeView({
   onOpenTuner,
   onOpenSax,
   onOpenPulse,
+  instrumentId,
 }: {
   onOpenTuner: () => void;
   onOpenSax: () => void;
   onOpenPulse: () => void;
+  /** The chosen instrument; the guitar-only chord pattern is listed only for guitar. */
+  instrumentId?: string;
 }) {
   const [completed, setCompleted] = useState<string[]>([]);
   const [note, setNote] = useState("");
@@ -354,7 +357,7 @@ export function PracticeView({
       <div className="practice-lower-grid">
         <section className="repertoire-card">
           <div className="list-card-head"><div><span className="card-kicker"><Music2 size={14} /> Repertoire</span><h2>In the shed</h2></div><span className="local-chip"><Archive size={12} /> Local</span></div>
-          <RepertoireRow title="Four-chord flow" meta="Original Bocal practice pattern · guitar" progress={chordFlowProgress} status="Playable" />
+          {instrumentId === "guitar" && <RepertoireRow title="Four-chord flow" meta="Original Bocal practice pattern · guitar" progress={chordFlowProgress} status="Playable" />}
           {songWishes.slice(0, 3).map((wish) => <RepertoireRow key={wish.id} title={wish.title} meta="Local title only · add your own licensed chart or audio" progress={wish.progress ?? 0} status={wish.status === "studying" ? "Studying" : "Wishlist"} onProgress={(progress) => updateSongWish(wish.id, { progress, status: progress > 0 ? "studying" : wish.status })} onStatus={() => updateSongWish(wish.id, { status: wish.status === "studying" ? "wishlist" : "studying" })} />)}
           {!songWishes.length && <RepertoireRow title="No songs saved yet" meta="Add a title you want to work on. Bocal does not include unlicensed scores, tabs or audio." progress={0} status="Wishlist" />}
           <form className="song-wishlist-form" onSubmit={addWish}>

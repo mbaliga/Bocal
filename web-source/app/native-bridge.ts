@@ -15,5 +15,11 @@ declare global {
       saveFile?(name: string, mime: string, base64: string): boolean;
       openExternal?(url: string): boolean;
     };
+    /**
+     * Called by the Android shell when the system Back button is pressed.
+     * Returns true when the page handled it (closed a dialog, or went back to
+     * Tune from another workspace); false means the shell may close the app.
+     */
+    bocalBack?(): boolean;
   }
 }

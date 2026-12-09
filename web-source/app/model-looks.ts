@@ -97,7 +97,7 @@ export type SaxNeckVariant = { id: string; name: string; bendDegrees: number };
 
 /**
  * Reuses the same three neck variants the setup explorer describes
- * (`SAX_SETUP_PARTS`'s "neck" part), so picking "C1 · focused" here and in
+ * (`SAX_SETUP_PARTS`'s "neck" part), so picking "Focused neck (C1)" here and in
  * the setup explorer means the same thing. Only `bendDegrees` (a small,
  * cosmetic rotation of the neck group -- see `SetupVariant.modelBendDegrees`)
  * is used by the 3D lab; the licensed model has one neck's geometry, so
@@ -154,7 +154,7 @@ export const CAMERA_PRESETS: Array<{ id: CameraPresetId; name: string }> = [
   { id: "left", name: "Left" },
   { id: "right", name: "Right" },
   { id: "back", name: "Back" },
-  { id: "player-pov", name: "Player POV" },
+  { id: "player-pov", name: "Player’s view" },
   { id: "mirrored", name: "Mirrored (left-handed)" },
 ];
 

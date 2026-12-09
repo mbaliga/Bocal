@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useModalFocus } from "./useModalFocus";
+import "./styles/settings-sheet.css";
 import { collectDisplayCheck, formatDisplayCheck } from "./displayCheck";
 import {
   ArrowRight,
@@ -57,20 +58,18 @@ export function DownloadCenter({
     { instrument: "Soprano saxophone", status: "No acceptable source yet · commission", tone: "blocked" },
   ];
   const modalRef = useModalFocus<HTMLDivElement>();
+  const [developerOpen, setDeveloperOpen] = useState(false);
   return (
     <div className="download-overlay" role="presentation" ref={modalRef}>
       <section className="download-dialog" role="dialog" aria-modal="true" aria-labelledby="download-title">
         <header>
-          <div><p className="eyebrow">Settings & model library</p><h2 id="download-title">Make Bocal fit your setup.</h2><p>Choose which edge holds the landscape arc, review model readiness, or download the current handoff.</p></div>
+          <div><p className="eyebrow">Settings</p><h2 id="download-title">Make Bocal fit your setup.</h2><p>Appearance, the first-run guide, and credits for the 3D models.</p></div>
           <button onClick={onClose} aria-label="Close settings"><X size={19} /></button>
         </header>
-        <section className="settings-panel" aria-labelledby="navigation-side-title">
-          <div><Settings2 size={18} /><span><strong id="navigation-side-title">Landscape navigation</strong><p>The floating mobile arc can sit against either edge.</p></span></div>
-          <div className="side-choice" role="radiogroup" aria-label="Landscape navigation side">
-            <button role="radio" aria-checked={railSide === "left"} className={railSide === "left" ? "is-active" : ""} onClick={() => onRailSideChange("left")}>Left</button>
-            <button role="radio" aria-checked={railSide === "right"} className={railSide === "right" ? "is-active" : ""} onClick={() => onRailSideChange("right")}>Right</button>
-          </div>
-        </section>
+        {/* Player settings first. The sheet used to open on a landscape-only
+            option and bury Appearance under release notes, licensing status
+            and a project handoff download; those now sit in the closed
+            "For developers" section at the end. */}
         <section className="settings-panel" aria-labelledby="appearance-title">
           <div><Sun size={18} /><span><strong id="appearance-title">Appearance</strong><p>Choose an illuminated light surface or Bocal’s deep studio finish.</p></span></div>
           <div className="side-choice theme-choice" role="radiogroup" aria-label="Appearance">
@@ -78,44 +77,64 @@ export function DownloadCenter({
             <button role="radio" aria-checked={theme === "dark"} className={theme === "dark" ? "is-active" : ""} onClick={() => onThemeChange("dark")}>Dark</button>
           </div>
         </section>
-        <section className="settings-panel" aria-labelledby="keyboard-title">
-          {/* Keyboard shortcuts (digits jump to a workspace, arrows walk the
-              nav, "?" opens this row's dialog) existed but were entirely
-              undiscoverable -- nothing in the UI ever mentioned them
-              (a11y-ux.md finding "Keyboard shortcuts exist but are
-              undiscoverable"). */}
+        <button className="replay-onboarding" onClick={onOpenOnboarding}><Sparkles size={15} /> Replay the onboarding guide</button>
+        {/* Shown only in landscape (settings-sheet.css): the arc only moves to
+            a side edge when the phone is turned. */}
+        <section className="settings-panel settings-landscape-only" aria-labelledby="navigation-side-title">
+          <div><Settings2 size={18} /><span><strong id="navigation-side-title">Landscape navigation</strong><p>When the phone is turned, the navigation arc can sit against either edge.</p></span></div>
+          <div className="side-choice" role="radiogroup" aria-label="Landscape navigation side">
+            <button role="radio" aria-checked={railSide === "left"} className={railSide === "left" ? "is-active" : ""} onClick={() => onRailSideChange("left")}>Left</button>
+            <button role="radio" aria-checked={railSide === "right"} className={railSide === "right" ? "is-active" : ""} onClick={() => onRailSideChange("right")}>Right</button>
+          </div>
+        </section>
+        {/* Shown only where there is a fine pointer, i.e. likely a keyboard
+            (settings-sheet.css). Keyboard shortcuts (digits jump to a
+            workspace, arrows walk the nav, "?" opens this row's dialog)
+            existed but were entirely undiscoverable -- nothing in the UI
+            ever mentioned them (a11y-ux.md finding "Keyboard shortcuts exist
+            but are undiscoverable"). */}
+        <section className="settings-panel settings-pointer-only" aria-labelledby="keyboard-title">
           <div><SlidersHorizontal size={18} /><span><strong id="keyboard-title">Keyboard shortcuts</strong><p>Digits jump to a workspace, arrows switch between them. Press &quot;?&quot; any time to see the full list.</p></span></div>
           <button className="button secondary" onClick={onOpenKeyboardHelp}>View shortcuts</button>
         </section>
-        <section className="model-source-panel" aria-labelledby="model-source-title">
-          <header><div><strong id="model-source-title">Educational model sourcing</strong><p>Only models with usable rights and player-checked keywork will enter the learning lab.</p></div><span>{modelSources.filter((item) => item.tone === "ready").length} integrated</span></header>
-          <div className="model-source-list">
-            {modelSources.map((source) => {
-              const content = <><span>{source.instrument}</span><em className={`is-${source.tone}`}>{source.status}</em>{source.href && <ArrowRight size={13} />}</>;
-              return source.href ? <a key={source.instrument} href={source.href} target="_blank" rel="noreferrer">{content}</a> : <div key={source.instrument}>{content}</div>;
-            })}
-          </div>
+        <section className="settings-credits" aria-labelledby="credits-title">
+          <strong id="credits-title">Credits</strong>
           <p className="model-credit-note">
-            Shipped 3D model credits: <strong>&quot;saxophone alto&quot;</strong> by ANDRIANIAINAToky and <strong>&quot;Oboe - Howarth Conservatoire S20C (Instrument)&quot;</strong> by WarderiiK. Both are <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Source links are listed above. Bocal optimized the files for mobile and changes runtime materials; no endorsement is implied.
+            3D models: <strong>&quot;saxophone alto&quot;</strong> by ANDRIANIAINAToky and <strong>&quot;Oboe - Howarth Conservatoire S20C (Instrument)&quot;</strong> by WarderiiK, both <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Bocal optimized the files for mobile and changes runtime materials; no endorsement is implied.
           </p>
         </section>
-        <div className="download-grid">
-          {downloads.map((item) => {
-            const Icon = item.icon;
-            return (
-              <a key={item.href} href={item.href} download>
-                <i><Icon size={19} /></i>
-                <div><strong>{item.title}</strong><p>{item.copy}</p><span>Download <Download size={13} /></span></div>
-              </a>
-            );
-          })}
-        </div>
-        <div className="apk-blocker">
-          <Smartphone size={18} />
-          <div><strong>Android release promotion is pending.</strong><p>A current artifact will appear here only after release signing, installation, cold launch, and physical-device audio checks pass.</p></div>
-        </div>
-        <DisplayCheck />
-        <button className="replay-onboarding" onClick={onOpenOnboarding}><Sparkles size={15} /> Replay the onboarding guide</button>
+        {/* Rendered only while open, so its links and buttons are not in the
+            dialog's Tab order (or the focus trap) while it is closed. */}
+        <details className="settings-developer" onToggle={(event) => setDeveloperOpen(event.currentTarget.open)}>
+          <summary>For developers</summary>
+          {developerOpen && <>
+          <section className="model-source-panel" aria-labelledby="model-source-title">
+            <header><div><strong id="model-source-title">Educational model sourcing</strong><p>Only models with usable rights and player-checked keywork will enter the learning lab.</p></div><span>{modelSources.filter((item) => item.tone === "ready").length} integrated</span></header>
+            <div className="model-source-list">
+              {modelSources.map((source) => {
+                const content = <><span>{source.instrument}</span><em className={`is-${source.tone}`}>{source.status}</em>{source.href && <ArrowRight size={13} />}</>;
+                return source.href ? <a key={source.instrument} href={source.href} target="_blank" rel="noreferrer">{content}</a> : <div key={source.instrument}>{content}</div>;
+              })}
+            </div>
+          </section>
+          <div className="download-grid">
+            {downloads.map((item) => {
+              const Icon = item.icon;
+              return (
+                <a key={item.href} href={item.href} download>
+                  <i><Icon size={19} /></i>
+                  <div><strong>{item.title}</strong><p>{item.copy}</p><span>Download <Download size={13} /></span></div>
+                </a>
+              );
+            })}
+          </div>
+          <div className="apk-blocker">
+            <Smartphone size={18} />
+            <div><strong>Android release promotion is pending.</strong><p>A current artifact will appear here only after release signing, installation, cold launch, and physical-device audio checks pass.</p></div>
+          </div>
+          <DisplayCheck />
+          </>}
+        </details>
       </section>
     </div>
   );

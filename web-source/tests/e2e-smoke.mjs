@@ -232,7 +232,9 @@ try {
       const meter = page.locator(".tracker-diagnostics [role='meter']");
       await meter.waitFor();
       assert.match(await meter.getAttribute("aria-valuetext"), /decibels full scale/, `${label}: level meter labels itself in dBFS`);
-      assert.match((await page.locator(".tracker-diagnostics").innerText()), /dBFS/, `${label}: level meter shows a dBFS reading`);
+      // The visible label is a plain word now (Silent / Quiet / Good / Loud),
+      // not a dBFS figure; the exact level stays in aria-valuetext.
+      assert.match((await page.locator(".tracker-diagnostics").innerText()), /Mic level[\s\S]*(Silent|Quiet|Good|Loud|Too loud)/i, `${label}: level meter shows a plain mic level`);
 
       const picker = page.locator(".target-lock-picker select");
       await picker.waitFor();
@@ -364,8 +366,13 @@ try {
       await page.locator(".analysis-card button.is-active", { hasText: "Spectrum" }).waitFor();
       assert.equal(await page.locator(".analysis-card button.is-active", { hasText: "Waveform" }).count(), 0, `${label}: only Spectrum is active in the view`);
       await page.locator(".analysis-card button", { hasText: "Harmonics" }).click();
-      assert.equal(await pressed("Spectrum") || await pressed("Waveform"), false, `${label}: neither seat claims the Harmonics view`);
-      await seat("Spectrum").click();
+      // The pill names the view on screen: its right seat becomes Harmonics,
+      // pressed, instead of showing two unpressed seats.
+      assert.deepEqual(await pill.getByRole("button").allInnerTexts(), ["Waveform", "Harmonics"], `${label}: the pill shows the Harmonics view`);
+      assert.equal(await pressed("Harmonics"), true, `${label}: Harmonics is pressed`);
+      assert.equal(await page.locator(".analysis-card button[aria-pressed='true']", { hasText: "Harmonics" }).count(), 1, `${label}: the in-page view button exposes its pressed state`);
+      await page.locator(".analysis-card button", { hasText: "Spectrum" }).click();
+      assert.equal(await pressed("Spectrum"), true);
       // Lab: Learn / Challenge is the trainer mode.
       await go(2);
       await page.getByRole("heading", { name: "See exactly which keys to press." }).waitFor();
@@ -375,7 +382,9 @@ try {
       await seat("Challenge").click();
       await page.getByText("Build this fingering").first().waitFor();
       assert.equal(await pressed("Challenge"), true);
-      await page.locator(".lab-mode-switch button.is-active", { hasText: "Challenge" }).waitFor();
+      // At phone width the in-page switch is hidden (the pill is the one
+      // Learn / Challenge control), but it still follows the pill.
+      await page.locator(".lab-mode-switch button.is-active", { hasText: "Challenge" }).waitFor({ state: "attached" });
       // Pulse and Practice: the pill scrolls to a real section and moves focus to its heading.
       await go(3);
       assert.deepEqual(await pill.getByRole("button").allInnerTexts(), ["Metronome", "Sequences"], `${label}: Pulse pair`);
@@ -398,10 +407,16 @@ try {
       await go(2);
       await page.getByText("Build this fingering").first().waitFor();
       assert.equal(await pressed("Challenge"), true, `${label}: Lab keeps Challenge after a reload`);
+      // Pulse and Practice seats only scroll the page, so they are not
+      // stored: each opens at its top, on its first seat.
       await go(3);
-      assert.equal(await pressed("Sequences"), true, `${label}: Pulse keeps Sequences after a reload`);
+      await page.waitForTimeout(300);
+      assert.equal(await pressed("Metronome"), true, `${label}: Pulse opens on Metronome after a reload`);
+      assert.equal(await page.evaluate(() => window.scrollY), 0, `${label}: Pulse opens at the top`);
       await go(5);
-      assert.equal(await pressed("Log"), true, `${label}: Practice keeps Log after a reload`);
+      await page.waitForTimeout(300);
+      assert.equal(await pressed("Today"), true, `${label}: Practice opens on Today after a reload`);
+      assert.equal(await page.evaluate(() => window.scrollY), 0, `${label}: Practice opens at the top`);
       // The header picker stays the only instrument chooser.
       assert.equal(await pill.getByRole("button", { name: /sax|oboe|flute|clarinet|vocal/i }).count(), 0, `${label}: the pill no longer lists instruments`);
       assert.deepEqual(pageErrors, [], `${label}: browser errors`);

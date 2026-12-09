@@ -19,7 +19,7 @@ export const WORKSPACE_MODES: readonly WorkspaceMode[] = ["tune", "sax", "pulse"
 export type Seat = {
   /** Stable id; this is the value stored for the workspace and handed to the view. */
   id: string;
-  /** What the pill shows. Ten characters at most, so two fit the 178 px pill. */
+  /** What the pill shows. Eleven characters at most, so two fit side by side in the pill. */
   label: string;
   /** Longer hover text and screen-reader name. */
   title?: string;
@@ -29,11 +29,9 @@ export type Seat = {
    * takes focus.
    */
   section?: string;
-  /** A seat that does not change the view but opens another workspace. */
-  opens?: WorkspaceMode;
 };
 
-export const MAX_SEAT_LABEL_LENGTH = 10;
+export const MAX_SEAT_LABEL_LENGTH = 11;
 
 /** Which analysis views the live-analysis workspace can be showing. */
 export const ANALYSIS_VIEW_IDS = ["waveform", "spectrum", "harmonics", "spectrogram"] as const;
@@ -53,8 +51,8 @@ const WORKSPACES: Record<string, Workspace> = {
   "tune:view": { values: ["tuner", "tone"] },
   "lab:sax": { values: ["learn", "challenge"] },
   "lab:oboe": { values: OBOE_VIEW_IDS },
-  "lab:chart": { values: ["chart"] },
-  "lab:harmonica": { values: ["chart"] },
+  "lab:chart": { values: ["notes", "chart"] },
+  "lab:harmonica": { values: ["notes", "chart"] },
   "lab:chromatic": { values: ["out", "in"] },
   "lab:vocal": { values: ["graph", "warmups"] },
   "lab:guitar": { values: ["tuner", "chords"] },
@@ -63,8 +61,16 @@ const WORKSPACES: Record<string, Workspace> = {
   practice: { values: ["today", "log"] },
 };
 
-/** Keys the persisted map may hold. */
-export const CONTEXT_SEAT_KEYS: readonly string[] = Object.keys(WORKSPACES).filter((key) => !WORKSPACES[key].external);
+/**
+ * A workspace whose seats only scroll to a section of one long page. Its
+ * seats are jumps, not a stored view: nothing is saved for it, the page opens
+ * at the top on every visit, and the pressed seat follows the scroll position.
+ */
+export function isScrollWorkspace(key: string): boolean {
+  const seats = SEATS[key];
+  return Boolean(seats) && seats.every((seat) => Boolean(seat.section));
+}
+
 
 type SeatInstrument = { id: InstrumentId; writtenOffset: number; labTier: string };
 
@@ -108,12 +114,12 @@ const SEATS: Record<string, [Seat, Seat]> = {
     { id: "left", label: "Left", title: "View the instrument from the left" },
   ],
   "lab:chart": [
-    { id: "chart", label: "Chart", title: "Go to the fingering chart", section: "ctx-lab-chart" },
-    { id: "tune", label: "Tune", title: "Open the tuner", opens: "tune" },
+    { id: "notes", label: "Notes", title: "Go to the note picker", section: "ctx-lab-chart" },
+    { id: "chart", label: "Chart", title: "Go to the fingering chart", section: "ctx-lab-workspace" },
   ],
   "lab:harmonica": [
-    { id: "chart", label: "Chart", title: "Go to the harmonica chart", section: "ctx-lab-chart" },
-    { id: "tune", label: "Tune", title: "Open the tuner", opens: "tune" },
+    { id: "notes", label: "Notes", title: "Go to the key and note picker", section: "ctx-lab-chart" },
+    { id: "chart", label: "Chart", title: "Go to the hole chart", section: "ctx-lab-workspace" },
   ],
   "lab:chromatic": [
     { id: "out", label: "Slide out", title: "Slide out: the plain notes" },
@@ -141,9 +147,37 @@ const SEATS: Record<string, [Seat, Seat]> = {
   ],
 };
 
+/** Keys the persisted map may hold: views that change what is on screen. */
+export const CONTEXT_SEAT_KEYS: readonly string[] = Object.keys(WORKSPACES).filter((key) => !WORKSPACES[key].external && !isScrollWorkspace(key));
+
 /** The two seats for the workspace on screen. The left seat is the default. */
 export function contextSeatsFor(mode: WorkspaceMode, instrument: SeatInstrument): [Seat, Seat] {
   return SEATS[contextKeyFor(mode, instrument)];
+}
+
+/** Names for views a workspace can show that its two seats do not cover. */
+const EXTRA_VIEW_SEATS: Record<string, Record<string, Seat>> = {
+  analyze: {
+    harmonics: { id: "harmonics", label: "Harmonics", title: "Showing the harmonics view" },
+    spectrogram: { id: "spectrogram", label: "Spectrogram", title: "Showing the spectrogram view" },
+  },
+  "lab:oboe": {
+    right: { id: "right", label: "Right", title: "View the instrument from the right" },
+    back: { id: "back", label: "Back", title: "View the instrument from the back" },
+  },
+};
+
+/**
+ * The seats the pill shows for the current value. When the workspace's own
+ * controls reach a view the two seats do not name (Analyze on Harmonics, the
+ * oboe seen from the back), the right seat becomes that view, so the pill
+ * always shows which view is on screen and one seat is always pressed.
+ */
+export function seatsForValue(key: string, value: string): [Seat, Seat] {
+  const seats = SEATS[key];
+  if (seats.some((seat) => seat.id === value)) return seats;
+  const extra = EXTRA_VIEW_SEATS[key]?.[value];
+  return extra ? [seats[0], extra] : seats;
 }
 
 /** The value a workspace starts on: its left seat. */

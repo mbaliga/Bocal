@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ChevronLeft, ChevronRight, Lightbulb, Mic, ShieldAlert, ShieldQuestion, Volume2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Lightbulb, Mic, ShieldAlert, ShieldQuestion, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./styles/harmonica.css";
 import StaffNote from "./StaffNote";
@@ -270,7 +270,7 @@ function HarmonicaChartBody({
     <div className="sax-lab-view chart-lab-view harmonica-lab">
       <header className="lab-header">
         <div>
-          <button className="back-link" onClick={onBack}><ArrowLeft size={15} /> Tuner</button>
+          <button className="back-link" onClick={onBack}>Go to Tune</button>
           <p className="eyebrow">Harmonica chart · {instrument.name}</p>
           <h1>See which hole, and which breath.</h1>
           <p>Pick a note, or tap a hole on the comb. Blow is the top row and draw the bottom row; bends are listed under the note they bend down from.</p>
@@ -324,7 +324,7 @@ function HarmonicaChartBody({
           <button className="note-arrow" aria-label="Next note" onClick={() => stepNote(1)}><ChevronRight size={18} /></button>
         </div>
 
-        <div className="chart-workspace">
+        <div className="chart-workspace" id="ctx-lab-workspace">
           <div className="chart-stage harmonica-stage">
             <div className="harmonica-comb" style={{ gridTemplateColumns: `64px ${columns}` }} role="group" aria-label={`${instrument.name} hole chart${chart.keyId ? `, key of ${keyLabel}` : ""}`}>
               <span className="hc-corner" aria-hidden="true">Hole</span>

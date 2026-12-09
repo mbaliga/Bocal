@@ -2,9 +2,10 @@
 import "./native-bridge";
 import "./styles/context-pill.css";
 import "./styles/dock-edges.css";
+import "./styles/dock-clarity.css";
 
 import {
-  Activity,
+  AudioWaveform,
   ChevronDown,
   Clock3,
   Columns4,
@@ -20,7 +21,7 @@ import {
   Settings,
   Settings2,
   Sun,
-  Waves,
+  Timer,
   Wind,
   X,
 } from "lucide-react";
@@ -31,9 +32,10 @@ import { revealSection } from "./context-scroll";
 import {
   contextKeyFor,
   contextSeatsFor,
-  defaultContextSeat,
+  isScrollWorkspace,
   parseContextSeats,
   resolveContextSeat,
+  seatsForValue,
   serialiseContextSeats,
   type Seat,
   type WorkspaceMode,
@@ -111,13 +113,28 @@ function formatTime(seconds: number) {
   return `${minutes}:${remainder}`;
 }
 
+// Pulse is the metronome, so it gets a timer; Analyze draws the sound, so it
+// gets a waveform. The Lab icon follows the instrument (see navIconFor).
 const navItems: { id: Mode; label: string; icon: typeof Crosshair }[] = [
   { id: "tune", label: "Tune", icon: Crosshair },
   { id: "sax", label: "Lab", icon: Wind },
-  { id: "pulse", label: "Pulse", icon: Waves },
-  { id: "analyze", label: "Analyze", icon: Activity },
+  { id: "pulse", label: "Pulse", icon: Timer },
+  { id: "analyze", label: "Analyze", icon: AudioWaveform },
   { id: "practice", label: "Practice", icon: Music2 },
 ];
+
+/** The same glyph the header's instrument picker shows, so the Lab seat matches the instrument. Keep the two in step. */
+function instrumentIconFor(instrument: InstrumentProfile): typeof Crosshair {
+  if (instrument.id === "guitar") return Guitar;
+  if (instrument.id === "vocal") return Mic2;
+  if (instrument.labTier === "harmonica") return Columns4;
+  return Wind;
+}
+
+function navIconFor(itemId: Mode, instrument: InstrumentProfile): typeof Crosshair {
+  if (itemId === "sax") return instrumentIconFor(instrument);
+  return navItems.find((item) => item.id === itemId)?.icon ?? Crosshair;
+}
 
 /**
  * The "sax" nav item's label used to be a hard-coded "3D lab", shown for
@@ -128,13 +145,14 @@ const navItems: { id: Mode; label: string; icon: typeof Crosshair }[] = [
  * Derived from `labTier` instead so the nav agrees with what's actually
  * behind the tab.
  */
-function navLabelFor(itemId: Mode, instrument: InstrumentProfile): string {
-  if (itemId !== "sax") return navItems.find((item) => item.id === itemId)?.label ?? "";
-  if (instrument.labTier === "fingering" || instrument.labTier === "anatomy") return "Lab";
-  if (instrument.labTier === "chart") return "Chart";
-  if (instrument.labTier === "harmonica") return "Chart";
-  if (instrument.labTier === "vocal") return "Vocal";
-  return "Strings";
+//
+// The tab then took a different name per instrument (Lab, Chart, Vocal,
+// Strings) while the guide called it Learn, so players met several names for
+// one place. It is now "Lab" for every instrument; the page heading inside
+// says what the Lab holds for that instrument (a 3D model, a chart, a chord
+// studio).
+function navLabelFor(itemId: Mode): string {
+  return navItems.find((item) => item.id === itemId)?.label ?? "";
 }
 
 // Everything below derives from the one bar curve ARC_PATH (viewBox 400x100;
@@ -165,7 +183,11 @@ const PILL_PATH = "M16 32 Q100 16 184 32";
 const PILL_POINTS: [number, number][] = [[16, 32], [100, 16], [184, 32]];
 
 function pillSeat(index: number, count: number) {
-  const t = (index + 0.5) / count;
+  // Two seats sit at t = .22 / .78 rather than .25 / .75: with each seat
+  // capped at just under half the pill (dock-clarity.css), that spacing keeps
+  // the two hit areas from overlapping, so a tap on the edge of the pressed
+  // seat never lands on the other one.
+  const t = count === 2 ? (index === 0 ? 0.22 : 0.78) : (index + 0.5) / count;
   const [p0, p1, p2] = PILL_POINTS;
   const at = (a: number, b: number, c: number) => (1 - t) ** 2 * a + 2 * (1 - t) * t * b + t ** 2 * c;
   const slope = (a: number, b: number, c: number) => 2 * (1 - t) * (b - a) + 2 * t * (c - b);
@@ -293,21 +315,34 @@ export default function Home() {
     serialiseContextSeats,
   );
   const seatKey = contextKeyFor(mode, instrument);
-  const seats = contextSeatsFor(mode, instrument);
-  const seatValue = seatKey === "tune:pitch" ? displayMode : resolveContextSeat(seatKey, storedSeats);
+  const scrollSeats = isScrollWorkspace(seatKey);
+  // Seats that only scroll a long page (Pulse, Practice, Tone, Warm-ups,
+  // Chords, the charts) are jumps, not a view: they are never stored, the
+  // page opens at the top, and the pressed seat follows the scroll position.
+  const [scrolledSeat, setScrolledSeat] = useState<{ key: string; id: string } | null>(null);
+  const seatValue = seatKey === "tune:pitch"
+    ? displayMode
+    : scrollSeats
+      ? (scrolledSeat?.key === seatKey ? scrolledSeat.id : contextSeatsFor(mode, instrument)[0].id)
+      : resolveContextSeat(seatKey, storedSeats);
+  const seats = seatsForValue(seatKey, seatValue);
   const setSeatValue = useCallback(
     (key: string, value: string) => {
       if (key === "tune:pitch") {
         if (value === "written" || value === "concert") setDisplayMode(value);
         return;
       }
+      if (isScrollWorkspace(key)) {
+        setScrolledSeat({ key, id: value });
+        return;
+      }
       setStoredSeats((current) => (current[key] === value ? current : { ...current, [key]: value }));
     },
     [setDisplayMode, setStoredSeats],
   );
-  // The section the last pill tap already scrolled to, so the effect below
-  // (which brings a restored seat into view) does not scroll a second time.
-  const revealedRef = useRef<string | null>(null);
+  // While a tapped seat's smooth scroll runs, the scroll tracker below would
+  // briefly report the seat the page is passing through; this holds the tap.
+  const seatTapHoldRef = useRef(0);
 
   useEffect(() => {
     let shouldOpen = true;
@@ -419,32 +454,81 @@ export default function Home() {
   );
 
   const chooseSeat = (seat: Seat) => {
-    if (seat.opens) {
-      selectMode(seat.opens);
-      return;
-    }
     setSeatValue(seatKey, seat.id);
     if (seat.section) {
-      revealedRef.current = `${seatKey}:${seat.id}`;
+      seatTapHoldRef.current += 1;
+      window.setTimeout(() => {
+        seatTapHoldRef.current -= 1;
+      }, 900);
       revealSection(seat.section, { focus: true });
     }
   };
 
-  // A scroll seat that was stored for this workspace (a reload, or coming back
-  // to it) is brought into view once the workspace is on screen. The left seat
-  // is where the page already opens, so it is left alone.
+  // Each workspace opens at its top. Without this, leaving a long page and
+  // coming back kept the old scroll offset, so a workspace could open part
+  // way down with its main controls off screen.
   useEffect(() => {
-    const seat = seats.find((candidate) => candidate.id === seatValue);
-    if (!seat || !seat.section || seat.id === defaultContextSeat(seatKey)) return;
-    const token = `${seatKey}:${seat.id}`;
-    if (revealedRef.current === token) {
-      revealedRef.current = null;
-      return;
-    }
-    return revealSection(seat.section, { focus: false });
-    // `seats` is derived from the same inputs as seatKey.
+    window.scrollTo(0, 0);
+  }, [mode]);
+
+  // For a scroll-only workspace, the pressed seat is the last section whose
+  // top has passed 40% of the screen height (the first seat at the very top,
+  // the last one once the page cannot scroll further).
+  useEffect(() => {
+    if (!isScrollWorkspace(seatKey)) return;
+    const list = contextSeatsFor(mode, instrument);
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      if (seatTapHoldRef.current > 0) {
+        frame = window.requestAnimationFrame(measure);
+        return;
+      }
+      const line = window.innerHeight * 0.4;
+      const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+      let current = list[0].id;
+      for (const seat of list) {
+        const top = seat.section ? document.getElementById(seat.section)?.getBoundingClientRect().top : undefined;
+        if (top === undefined) continue;
+        if (top <= line || (atEnd && window.scrollY > 4 && top < window.innerHeight)) current = seat.id;
+      }
+      if (window.scrollY <= 4) current = list[0].id;
+      setScrolledSeat((previous) => (previous?.key === seatKey && previous.id === current ? previous : { key: seatKey, id: current }));
+    };
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(measure);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    frame = window.requestAnimationFrame(measure);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.cancelAnimationFrame(frame);
+    };
+    // `mode` and `instrument` only matter through seatKey.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seatKey, seatValue]);
+  }, [seatKey]);
+
+  // Android Back (WebAppScreen.kt calls window.bocalBack): close the open
+  // dialog first, then step back to Tune from any other workspace. Only on
+  // Tune with nothing open does it return false, so the shell may close.
+  const backRef = useRef<() => boolean>(() => false);
+  useEffect(() => {
+    backRef.current = () => {
+      if (keyboardHelpOpen) setKeyboardHelpOpen(false);
+      else if (downloadCenterOpen) setDownloadCenterOpen(false);
+      else if (instrumentPickerOpen) setInstrumentPickerOpen(false);
+      else if (onboardingOpen) setOnboardingOpen(false);
+      else if (mode !== "tune") selectMode("tune");
+      else return false;
+      return true;
+    };
+  });
+  useEffect(() => {
+    window.bocalBack = () => backRef.current();
+    return () => {
+      delete window.bocalBack;
+    };
+  }, []);
 
   const completeOnboarding = () => {
     try { localStorage.setItem(BOCAL_ONBOARDING_KEY, "complete"); } catch { /* The guide can close without storage. */ }
@@ -549,7 +633,7 @@ export default function Home() {
 
         <nav className="rail-nav">
           {navItems.map((item, index) => {
-            const Icon = item.icon;
+            const Icon = navIconFor(item.id, instrument);
             return (
               <button
                 key={item.id}
@@ -557,10 +641,10 @@ export default function Home() {
                 onClick={() => selectMode(item.id)}
                 aria-current={mode === item.id ? "page" : undefined}
                 aria-keyshortcuts={String(index + 1)}
-                title={`${navLabelFor(item.id, instrument)} (${index + 1})`}
+                title={`${navLabelFor(item.id)} (${index + 1})`}
               >
                 <Icon size={19} />
-                <span>{navLabelFor(item.id, instrument)}</span>
+                <span>{navLabelFor(item.id)}</span>
               </button>
             );
           })}
@@ -589,14 +673,17 @@ export default function Home() {
             <div className={`session-clock ${sessionActive ? "is-running" : ""}`}>
               <Clock3 size={15} /> {formatTime(sessionSeconds)}
             </div>
-            <button className="button secondary" onClick={toggleSession}>
+            {/* Names what it does: a practice timer, saved to the Practice log
+                when stopped. While it runs the button carries the elapsed
+                time, because the separate clock is hidden on phones. */}
+            <button className="button secondary session-button" onClick={toggleSession} aria-pressed={sessionActive}>
               {sessionActive ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}
-              {sessionActive ? "End session" : "Start practice"}
+              {sessionActive ? <>Stop timer <span className="session-button-time">{formatTime(sessionSeconds)}</span></> : "Start timer"}
             </button>
             <button className="icon-button theme-toggle" aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} appearance`} aria-pressed={theme === "light"} onClick={() => chooseTheme(theme === "dark" ? "light" : "dark")}>
               {theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}
             </button>
-            <button className="icon-button" aria-label="Open settings and handoff" aria-expanded={downloadCenterOpen} onClick={() => setDownloadCenterOpen(true)}><MoreHorizontal size={20} /></button>
+            <button className="icon-button" aria-label="Settings" aria-expanded={downloadCenterOpen} onClick={() => setDownloadCenterOpen(true)}><MoreHorizontal size={20} /></button>
           </div>
         </header>
 
@@ -680,6 +767,7 @@ export default function Home() {
             onOpenTuner={() => selectMode("tune")}
             onOpenSax={() => selectMode("sax")}
             onOpenPulse={() => selectMode("pulse")}
+            instrumentId={instrumentId}
           />
         )}
       </main>
@@ -706,7 +794,7 @@ export default function Home() {
             </svg>
             {seats.map((seat, index) => {
               const place = pillSeat(index, seats.length);
-              const pressed = !seat.opens && seatValue === seat.id;
+              const pressed = seatValue === seat.id;
               return (
                 <button
                   key={`${seatKey}:${seat.id}`}
@@ -757,19 +845,22 @@ export default function Home() {
               <path d={ARC_PATH} fill="none" stroke="url(#arcRim)" strokeWidth="58" strokeLinecap="round" />
             </svg>
             {navItems.map((item, index) => {
-              const Icon = item.icon;
+              const Icon = navIconFor(item.id, instrument);
               const active = mode === item.id;
               return (
                 <button
                   key={item.id}
                   className={active ? "is-active" : ""}
                   aria-current={active ? "page" : undefined}
-                  aria-label={navLabelFor(item.id, instrument)}
+                  aria-label={navLabelFor(item.id)}
                   aria-keyshortcuts={String(index + 1)}
                   style={{ left: ARC_SEATS[index].left, top: ARC_SEATS[index].top, "--tilt": ARC_TILTS[index] } as React.CSSProperties}
                   onClick={() => selectMode(item.id)}
                 >
-                  <Icon size={19} />{active && <span>{navLabelFor(item.id, instrument)}</span>}
+                  {/* Every seat carries its name: an icon alone does not say
+                      what Pulse or Analyze is. Inactive names sit under the
+                      icon (dock-clarity.css); the active one rides the keycap. */}
+                  <Icon size={19} /><span className={active ? undefined : "arc-label"} aria-hidden="true">{navLabelFor(item.id)}</span>
                 </button>
               );
             })}

@@ -179,7 +179,7 @@ try {
   await check("settings and keyboard dialogs close with Escape", async () => {
     const { context, page, errors } = await newPage();
     try {
-      const compactSettingsButton = page.getByRole("button", { name: "Open settings and handoff", exact: true });
+      const compactSettingsButton = page.getByRole("button", { name: "Settings", exact: true });
       await compactSettingsButton.click();
       const settingsDialog = page.locator('.download-dialog[role="dialog"]:has(#download-title)');
       await settingsDialog.waitFor({ state: "visible" });

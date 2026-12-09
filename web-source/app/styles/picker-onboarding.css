@@ -1,0 +1,48 @@
+/* Instrument picker and onboarding text (review fixes). The gallery decks
+   themselves (scrolling, card cropping) are styled in globals.css. */
+
+/* A tap on a card only previews it; the button that applies the choice used
+   to sit below the "Other instruments" block, about a screen and a half
+   down. It now stays pinned to the bottom of the dialog. */
+.instrument-experience > .experience-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  margin-top: 12px;
+  padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
+  background: #0a0a0c;
+  box-shadow: 0 -14px 18px -6px rgba(10, 10, 12, .92);
+  border-top: 1px solid #26262b;
+}
+html[data-theme="light"] .instrument-experience > .experience-footer {
+  background: #fffdf9;
+  box-shadow: 0 -14px 18px -6px rgba(255, 253, 249, .95);
+  border-top-color: #e4ddd2;
+}
+@media (max-width: 680px) {
+  /* Full-bleed bar, edge to edge of the phone-width dialog. */
+  .instrument-experience > .experience-footer {
+    margin-inline: -14px;
+    padding-inline: 14px;
+  }
+}
+
+/* Onboarding labels and chips were 7 px and 9 px: unreadable on a phone.
+   Nothing in the guide is set below 11 px now. */
+.onboarding-guide .onboarding-proof-grid i,
+.onboarding-guide .onboarding-proof-grid b {
+  font-size: 0.6875rem;
+  letter-spacing: .06em;
+}
+.onboarding-guide .onboarding-contact-visual em {
+  font-size: 0.6875rem;
+  letter-spacing: .08em;
+  /* It sat straight on the bright key-glow art; give it its own dark chip. */
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(8, 10, 12, .86);
+  color: var(--cyan);
+}
+.instrument-panel .instrument-panel-number {
+  font-size: 0.6875rem;
+}

@@ -20,6 +20,7 @@ import { readingFor, REFERENCE_HZ_DEFAULT, REFERENCE_HZ_MAX, REFERENCE_HZ_MIN, T
 // of truth now instead of a private copy of the same three literals.
 import { TUNING_KEYS } from "./storage-keys";
 import "./styles/analysis.css";
+import "./styles/analysis-tabs.css";
 
 export type AnalysisMode = "waveform" | "spectrum" | "harmonics" | "spectrogram";
 type RecordingTake = StoredTake & { url: string };
@@ -514,11 +515,11 @@ export function AnalysisView({
       <div className="analysis-grid">
         <section className="analysis-card">
           <header>
-            <div className="analysis-tabs" aria-label="Analysis view">
-              <button className={mode === "waveform" ? "is-active" : ""} onClick={() => setMode("waveform")}><Waves size={15} /> Waveform</button>
-              <button className={mode === "spectrum" ? "is-active" : ""} onClick={() => setMode("spectrum")}><Activity size={15} /> Spectrum</button>
-              <button className={mode === "harmonics" ? "is-active" : ""} onClick={() => setMode("harmonics")}><BarChart3 size={15} /> Harmonics</button>
-              <button className={mode === "spectrogram" ? "is-active" : ""} onClick={() => { spectrogramResetRef.current = true; setMode("spectrogram"); }}><Layers size={15} /> Spectrogram</button>
+            <div className="analysis-tabs" role="group" aria-label="Analysis view">
+              <button aria-pressed={mode === "waveform"} className={mode === "waveform" ? "is-active" : ""} onClick={() => setMode("waveform")}><Waves size={15} /> Waveform</button>
+              <button aria-pressed={mode === "spectrum"} className={mode === "spectrum" ? "is-active" : ""} onClick={() => setMode("spectrum")}><Activity size={15} /> Spectrum</button>
+              <button aria-pressed={mode === "harmonics"} className={mode === "harmonics" ? "is-active" : ""} onClick={() => setMode("harmonics")}><BarChart3 size={15} /> Harmonics</button>
+              <button aria-pressed={mode === "spectrogram"} className={mode === "spectrogram" ? "is-active" : ""} onClick={() => { spectrogramResetRef.current = true; setMode("spectrogram"); }}><Layers size={15} /> Spectrogram</button>
             </div>
             <span><Radio size={14} /> {active ? `${metrics.level}% input` : "No input"}</span>
           </header>
@@ -562,7 +563,7 @@ export function AnalysisView({
             {mode === "harmonics" && <p className="harmonics-why">A quiet or missing bar just means little energy showed up at that partial -- it isn&rsquo;t a fault by itself. This view can&rsquo;t tell you whether your tone is good; it can only show you where the energy in it currently sits.</p>}
             <div className="analysis-metrics">
               <span><small>Input level</small><strong>{active ? `${metrics.level}%` : "—"}</strong></span>
-              <span><small>{mode === "harmonics" ? "Fundamental" : "Peak bin"}</small><strong>{mode === "harmonics" ? active && harmonics.f0 !== null ? `${Math.round(harmonics.f0)} Hz` : "—" : active && (mode === "spectrum" || mode === "spectrogram") ? `${metrics.peakHz} Hz` : "—"}</strong></span>
+              <span><small>{mode === "harmonics" ? "Fundamental" : "Loudest frequency"}</small><strong>{mode === "harmonics" ? active && harmonics.f0 !== null ? `${Math.round(harmonics.f0)} Hz` : "—" : active && (mode === "spectrum" || mode === "spectrogram") ? `${metrics.peakHz} Hz` : "—"}</strong></span>
             </div>
           </article>
           <article className="take-card">

@@ -17,7 +17,8 @@ test("the public handoff and Android release gate point to repository-owned sour
   assert.match(page, /\/downloads\/BOCAL_HANDOFF\.md/);
   assert.doesNotMatch(page, /\/downloads\/Bocal-native-debug\.apk/);
   assert.match(page, /Android release promotion is pending/);
-  assert.match(page, /Settings & model library/i);
+  // Project material sits in a closed "For developers" section of Settings.
+  assert.match(page, /<details className="settings-developer"[\s\S]{0,200}?<summary>For developers<\/summary>/);
   assert.match(page, /Only models with usable rights and player-checked keywork/i);
 });
 

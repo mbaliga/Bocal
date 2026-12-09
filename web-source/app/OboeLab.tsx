@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  ArrowLeft,
   Box,
   ExternalLink,
   Eye,
@@ -103,7 +102,7 @@ export function OboeLab({
     <div className="sax-lab-view oboe-lab-view">
       <header className="lab-header">
         <div>
-          <button className="back-link" onClick={onBack}><ArrowLeft size={15} /> Tuner</button>
+          <button className="back-link" onClick={onBack}>Go to Tune</button>
           <p className="eyebrow">Instrument lab · {instrument.name} anatomy preview</p>
           <h1>Explore the {instrument.shortName.toLowerCase()} up close.</h1>
           <p>Turn the {isOboe ? "oboe" : "model"}, zoom in, and tap the keywork to see how it is put together. A fingering chart is below, checked against published references but not yet by an oboe teacher.</p>

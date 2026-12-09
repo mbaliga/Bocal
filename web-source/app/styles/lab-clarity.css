@@ -1,0 +1,40 @@
+/* Lab (review fixes). The 3D stage and its frame are styled elsewhere; this
+   file only touches the controls around it. */
+
+/* On a phone in portrait the dock pill already offers Learn / Challenge, so
+   the second, identical switch at the top of the page is hidden. In short
+   landscape the pill is not shown, so the page keeps its own switch. */
+@media (max-width: 680px) and (orientation: portrait),
+       (max-width: 680px) and (min-height: 521px) {
+  .sax-lab-view .lab-mode-controls .lab-mode-switch { display: none; }
+}
+
+/* The one sentence that explains the key glow was cut to "Cyan light marks
+   the touch-pieces…"; let it wrap. */
+.sax-lab-view .experience-dock-summary small {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  max-width: none;
+}
+
+/* Counters on the coverflow cards were 7 px and 8 px. */
+.sax-lab-view .variant-visual > span,
+.sax-lab-view .coverflow-heading span {
+  font-size: 0.6875rem;
+}
+
+/* Setup parts (Finish, Neck, Mouthpiece, Reed, Ligature): on a phone the row
+   scrolled with no cue, so Reed and Ligature, often the selected one, sat
+   off screen. They wrap instead, all five visible. */
+@media (max-width: 680px) {
+  .sax-lab-view .setup-part-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    overflow: visible;
+  }
+  .sax-lab-view .setup-part-tabs button {
+    flex: initial;
+    min-width: 0;
+  }
+}

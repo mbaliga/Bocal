@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  ArrowLeft,
   ArrowRight,
   AudioLines,
   Check,
@@ -33,6 +32,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSPr
 import { CallAndResponse } from "./CallAndResponse";
 import { OBOE_VIEW_IDS } from "./context-seats";
 import { FingeringChart } from "./FingeringChart";
+import { centerNoteInStrip } from "./horizontal-scroll";
 import { FINGERING_CHARTS } from "./fingering-charts";
 import { ImportedInstrumentCanvas, type InstrumentViewId } from "./ImportedInstrumentCanvas";
 import { ModelLookPanel } from "./ModelLookPanel";
@@ -42,6 +42,7 @@ import { defaultSaxLook, loadModelLook, saveModelLook, type ModelLook } from "./
 import type { NotationSystem } from "./notation";
 import "./styles/model-look.css";
 import "./styles/model-stage.css";
+import "./styles/lab-clarity.css";
 import {
   SAXOPHONE_FINGERINGS,
   midiToFrequency,
@@ -196,7 +197,7 @@ function FingeringChartLab({
     <div className="sax-lab-view chart-lab-view">
       <header className="lab-header">
         <div>
-          <button className="back-link" onClick={onBack}><ArrowLeft size={15} /> Tuner</button>
+          <button className="back-link" onClick={onBack}>Go to Tune</button>
           <p className="eyebrow">Fingering chart · {instrument.name}</p>
           <h1>See exactly which keys to press.</h1>
           <p>Pick a written note and the diagram shows the standard fingering for it. No 3D model exists yet for the {instrument.shortName.toLowerCase()}, so this chart stands on its own.</p>
@@ -269,6 +270,21 @@ function SaxFingeringLab({
   const fingerings = useMemo(() => fingeringsFor(instrumentId), [instrumentId]);
   const initialIndex = fingerings.findIndex((fingering) => fingering.id === "a4");
   const [selectedIndex, setSelectedIndex] = useState(initialIndex);
+  // The note strip never followed the selection: on load the active A4 sat
+  // off screen to the right, and Prev/Next moved the highlight out of view.
+  // Centre it on mount and on every change, moving only the strip.
+  const activeNoteRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    centerNoteInStrip(activeNoteRef.current);
+    // The lab mounts lazily and its layout settles over the next frames
+    // (fonts, the model stage), so centre again once it has.
+    const frame = window.requestAnimationFrame(() => centerNoteInStrip(activeNoteRef.current));
+    const timer = window.setTimeout(() => centerNoteInStrip(activeNoteRef.current), 400);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [selectedIndex, fingerings]);
   const [choiceIndex, setChoiceIndex] = useState(0);
   const [trainerMode, setTrainerMode] = useState<TrainerMode>("learn");
   const [activeKeys, setActiveKeys] = useState<Set<SaxKeyId>>(() => new Set(fingerings[initialIndex].keys));
@@ -598,7 +614,7 @@ function SaxFingeringLab({
     <div className="sax-lab-view">
       <header className="lab-header">
         <div>
-          <button className="back-link" onClick={onBack}><ArrowLeft size={15} /> Tuner</button>
+          <button className="back-link" onClick={onBack}>Go to Tune</button>
           <p className="eyebrow">Sax lab · {isAlto ? "Detailed interactive alto" : `Fingerings for ${instrument.shortName.toLowerCase()}`}</p>
           <h1>See exactly which keys to press.</h1>
           <p>Pick a written note, or tap a key on the sax. The cyan glow marks each touch point; the panel explains what that key moves.</p>
@@ -645,6 +661,7 @@ function SaxFingeringLab({
                 <span className="note-scroll-divider" aria-hidden="true">Altissimo</span>
               )}
               <button
+                ref={index === selectedIndex ? activeNoteRef : undefined}
                 className={index === selectedIndex ? "is-active" : ""}
                 onClick={() => chooseNote(index)}
                 aria-label={`${fingering.note} ${fingering.octave}${fingering.level === "Altissimo" ? ", altissimo, unverified" : ""}`}
@@ -657,12 +674,12 @@ function SaxFingeringLab({
         <button className="note-arrow" aria-label="Next note" onClick={() => chooseNote(selectedIndex + 1)}><ChevronRight size={18} /></button>
       </div>
 
-      <div className="reference-model-strip"><span><ShieldCheck size={14} /> Bronze study finish · licensed geometry · key glows aligned on the instrument</span><a href="https://sketchfab.com/3d-models/saxophone-alto-08448f4bfbca474b80ba35a571648a27" target="_blank" rel="noreferrer">Model credit <ExternalLink size={13} /></a></div>
+      <div className="reference-model-strip"><span><ShieldCheck size={14} /> Cyan keys are the ones to press for this note. Bronze study finish, so the keys stand out.</span><a href="https://sketchfab.com/3d-models/saxophone-alto-08448f4bfbca474b80ba35a571648a27" target="_blank" rel="noreferrer">Model credit <ExternalLink size={13} /></a></div>
 
       <div className="lab-workspace">
         <div className={`model-experience-column ${immersive ? "is-immersive" : ""}`}>
           <div className="model-experience-dock">
-            <div className="experience-dock-summary"><CircleDot size={15} /><span><strong>Key glow</strong><small>Cyan light marks the touch-pieces used by the selected note.</small></span></div>
+            <div className="experience-dock-summary"><CircleDot size={15} /><span><strong>Key glow</strong><small>Cyan marks the keys this note uses.</small></span></div>
             <div className="experience-legend" aria-label="Contact legend">
               <span><i className="legend-touch" /> Press</span>
               <span><i className="legend-pad" /> Available</span>

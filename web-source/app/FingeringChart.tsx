@@ -211,7 +211,7 @@ export function FingeringChart({
         <button className="note-arrow" aria-label="Next note" onClick={() => chooseNote(activeIndex + 1)}><ChevronRight size={18} /></button>
       </div>
 
-      <div className="chart-workspace">
+      <div className="chart-workspace" id="ctx-lab-workspace">
         <div className="chart-stage">
           <div className="chart-staff-slot"><StaffNote midi={selected.writtenMidi} clef={instrument.clef} height={64} title={writtenLabel} /></div>
           <ChartDiagram chart={chart} activeKeys={activeKeys} halfKeys={halfKeys} />

@@ -364,7 +364,7 @@ export function VocalStudio({
     <div className="content-wrap vocal-studio">
       <header className="section-heading">
         <div>
-          <p className="eyebrow">Vocal · singing</p>
+          <p className="eyebrow">Lab · Vocal</p>
           <h1>Find the centre of your voice.</h1>
           <p>Follow a short, self-paced warm-up. The graph draws the pitch you sing as you sing it, and the Tune view keeps its own note display and history. Bocal does not rate vocal technique.</p>
         </div>

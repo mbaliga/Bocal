@@ -125,7 +125,7 @@ async function walkStates(page,theme,instrument,results){
   await page.getByRole('button',{name:'Choose instrument',exact:true}).click();
   await record('instrument-picker-overlay','.experience-overlay');
   await page.getByRole('button',{name:'Close instrument selection'}).click();
-  await page.getByRole('button',{name:'Open settings and handoff'}).click();
+  await page.getByRole('button',{name:'Settings',exact:true}).click();
   await record('overflow-menu','.download-overlay');
   await page.locator('.download-dialog > header > button').click();
   await select(4);await page.locator('.analysis-tabs').waitFor();await record('analyze');
