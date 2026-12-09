@@ -22,6 +22,28 @@ const browser = await launchChromium();
 const failures = [];
 let checks = 0;
 
+// Opening the Lab loads and compiles the 3D model, which keeps the main
+// thread busy for a few seconds (much longer on a slow CI runner or software
+// GL). A person waits for the model before moving on; so does this test, so a
+// following tap is not measured against a page still busy loading.
+async function settleAfterLab(page) {
+  await page.evaluate(() => new Promise((resolve) => {
+    let quietSince = performance.now();
+    const deadline = quietSince + 20000;
+    let observer;
+    try {
+      observer = new PerformanceObserver((list) => { if (list.getEntries().length) quietSince = performance.now(); });
+      observer.observe({ type: "longtask" });
+    } catch { /* No Long Tasks API: fall back to a fixed wait below. */ }
+    const tick = () => {
+      const now = performance.now();
+      if (now - quietSince >= 800 || now >= deadline) { observer?.disconnect(); resolve(); return; }
+      setTimeout(tick, 100);
+    };
+    setTimeout(tick, observer ? 100 : 3000);
+  }));
+}
+
 // Dock units (arc-dock-geometry.ts): the drawing's horizontal extent. The tab
 // bar's round caps reach x 8..412 of the 420-unit stage, the floating
 // button's circle ends at x 406.
@@ -46,6 +68,7 @@ try {
       await page.waitForTimeout(300);
       for (let digit = 1; digit <= 5; digit++) {
         await page.locator(`.mobile-nav button[aria-keyshortcuts="${digit}"]`).click();
+        if (digit === 2) await settleAfterLab(page);
         await page.waitForTimeout(digit === 2 ? 500 : 200);
         const geo = await page.evaluate(() => {
           const dock = document.querySelector(".mobile-dock").getBoundingClientRect();
@@ -115,6 +138,7 @@ try {
       assert.equal(await page.locator(".mobile-dock").getByRole("button", { name: /settings|instrument|local/i }).count(), 0, `${label}: no extra circles in the dock`);
       for (let digit = 1; digit <= 5; digit++) {
         await page.locator(`.mobile-nav button[aria-keyshortcuts="${digit}"]`).click();
+        if (digit === 2) await settleAfterLab(page);
         await page.waitForTimeout(digit === 2 ? 500 : 300);
         const geo = await page.evaluate(async (drawn) => {
           const box = (el) => el.getBoundingClientRect().toJSON();
