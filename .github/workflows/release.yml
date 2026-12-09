@@ -89,7 +89,9 @@ jobs:
           # avdmanager device ids are lowercase; "Pixel_2" fails AVD creation.
           profile: pixel_2
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save
+          # Guest-side GL: the host gfxstream+SwiftShader renderer crashes the
+          # emulator process once the Lab's WebGL draws at full size.
+          emulator-options: -no-window -gpu guest -noaudio -no-boot-anim -camera-back none -no-snapshot-save
           # Same runner as the PR workflow: install the two APKs and run the
           # connectedDebugAndroidTest suite with adb am instrument.
           script: BOCAL_EMULATOR_API=35 bash scripts/run-emulator-smoke.sh
