@@ -1,9 +1,12 @@
 "use client";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useModalFocus } from "./useModalFocus";
+import { collectDisplayCheck, formatDisplayCheck } from "./displayCheck";
 import {
   ArrowRight,
   Download,
   FileText,
+  MonitorSmartphone,
   Settings2,
   SlidersHorizontal,
   Smartphone,
@@ -111,8 +114,75 @@ export function DownloadCenter({
           <Smartphone size={18} />
           <div><strong>Android release promotion is pending.</strong><p>A current artifact will appear here only after release signing, installation, cold launch, and physical-device audio checks pass.</p></div>
         </div>
+        <DisplayCheck />
         <button className="replay-onboarding" onClick={onOpenOnboarding}><Sparkles size={15} /> Replay the onboarding guide</button>
       </section>
     </div>
+  );
+}
+
+// Read-only layout diagnostics (see displayCheck.ts). Collapsed by default so
+// it stays out of the way; the text is live while the section is open and can
+// be copied into a bug report.
+function DisplayCheck() {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "selected">("idle");
+  const preRef = useRef<HTMLPreElement>(null);
+
+  const refresh = useCallback(() => setText(formatDisplayCheck(collectDisplayCheck())), []);
+
+  useEffect(() => {
+    if (!open) return;
+    const viewport = window.visualViewport;
+    const timer = window.setInterval(refresh, 1000);
+    window.addEventListener("resize", refresh);
+    window.addEventListener("orientationchange", refresh);
+    viewport?.addEventListener("resize", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("resize", refresh);
+      window.removeEventListener("orientationchange", refresh);
+      viewport?.removeEventListener("resize", refresh);
+    };
+  }, [open, refresh]);
+
+  const selectText = () => {
+    const node = preRef.current;
+    const selection = window.getSelection();
+    if (!node || !selection) return;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    setCopyState("selected");
+  };
+
+  const copy = async () => {
+    const current = formatDisplayCheck(collectDisplayCheck());
+    setText(current);
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("clipboard unavailable");
+      await navigator.clipboard.writeText(current);
+      setCopyState("copied");
+    } catch {
+      selectText();
+    }
+  };
+
+  return (
+    <details className="display-check" onToggle={(event) => {
+      const isOpen = event.currentTarget.open;
+      setOpen(isOpen);
+      if (isOpen) refresh();
+    }}>
+      <summary><MonitorSmartphone size={16} /> Display check</summary>
+      <p>What this screen reports to Bocal. Copy it into a bug report if the layout looks wrong.</p>
+      <pre ref={preRef} aria-label="Display check results">{text}</pre>
+      <div className="display-check-actions">
+        <button type="button" className="button secondary" onClick={() => void copy()}>Copy</button>
+        <span role="status">{copyState === "copied" ? "Copied." : copyState === "selected" ? "Text selected. Use your keyboard's copy." : ""}</span>
+      </div>
+    </details>
   );
 }

@@ -1,0 +1,81 @@
+name: WebView screenshots
+# Manual diagnostics: screenshots and layout measurements from real Android
+# WebViews on emulators (BocalScreenshotTest). Records only; layout never
+# fails this workflow. Output: artifact webview-screens-api<level>.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: webview-screens-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  screens:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: 35
+            profile: pixel_7
+          - api: 34
+            profile: pixel_6
+          - api: 30
+            profile: pixel_4
+    name: screens / API ${{ matrix.api }} (${{ matrix.profile }})
+    runs-on: ubuntu-24.04 # pinned: ubuntu-latest is 26.04, which Playwright 1.56 cannot install Chromium on
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.13.0"
+          cache: npm
+          cache-dependency-path: web-source/package-lock.json
+      - name: Build the web app into the APK assets
+        working-directory: web-source
+        run: |
+          npm ci
+          npm run preview:standalone
+          mkdir -p ../android/app/src/main/assets/www
+          cp preview-dist/index.html ../android/app/src/main/assets/www/app.html
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-37.0 build-tools;36.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build debug APK and instrumented tests
+        working-directory: android
+        env:
+          BOCAL_SKIP_WEB_BUILD: "1"
+        run: ./gradlew assembleDebug assembleDebugAndroidTest --console=plain
+      - name: Verify the APK contains the built offline application
+        run: python3 scripts/verify_android_artifact.py android/app/build/outputs/apk/debug/app-debug.apk --expected-html web-source/preview-dist/index.html
+      - name: Free memory for the emulator
+        working-directory: android
+        run: ./gradlew --stop
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save
+          # Only BocalScreenshotTest runs (am instrument -e class ...); see the
+          # script for why this is not connectedDebugAndroidTest.
+          script: BOCAL_EMULATOR_API=${{ matrix.api }} bash scripts/run-webview-screens.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: webview-screens-api${{ matrix.api }}
+          path: qa/reports/webview-screens/
+          if-no-files-found: warn
+          retention-days: 14
