@@ -79,7 +79,7 @@ html[data-theme="light"] .take-loop {
   padding: 0.05em 0.5em;
   border-radius: 999px;
   border: 1px solid var(--subtle, #a3a39f);
-  font-size: 11px;
+  font-size: 0.7812rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: inherit;
@@ -94,7 +94,7 @@ html[data-theme="light"] .take-loop {
   margin: 0.5em 0 0;
   padding: 0;
   list-style: none;
-  font-size: 12px;
+  font-size: 0.8125rem;
   color: var(--muted);
 }
 
@@ -122,7 +122,7 @@ html[data-theme="light"] .take-loop {
 
 .take-cap-note {
   margin: 0.4em 0 0;
-  font-size: 11px;
+  font-size: 0.7812rem;
   color: var(--subtle);
 }
 
@@ -142,7 +142,7 @@ html[data-theme="light"] .take-loop {
 
 .take-pitch-compare-status {
   margin: 0.35em 0 0;
-  font-size: 11px;
+  font-size: 0.7812rem;
   color: var(--subtle);
 }
 
@@ -152,7 +152,7 @@ html[data-theme="light"] .take-loop {
   border-radius: 8px;
   background: var(--panel-2);
   border: 1px solid var(--line);
-  font-size: 12px;
+  font-size: 0.8125rem;
   color: var(--ink);
 }
 
@@ -164,7 +164,7 @@ html[data-theme="light"] .take-loop {
   gap: 0.5em;
   align-items: center;
   margin: 0.5em 0;
-  font-size: 12px;
+  font-size: 0.8125rem;
 }
 
 .take-library-controls select {
@@ -173,7 +173,7 @@ html[data-theme="light"] .take-loop {
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 0.3em 0.5em;
-  font-size: 12px;
+  font-size: 0.8125rem;
 }
 
 .take-tags-input,
@@ -184,7 +184,7 @@ html[data-theme="light"] .take-loop {
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 0.4em 0.6em;
-  font-size: 12px;
+  font-size: 0.8125rem;
   margin-top: 0.4em;
 }
 
@@ -203,7 +203,7 @@ html[data-theme="light"] .take-loop {
 }
 
 .take-tag-chips li {
-  font-size: 11px;
+  font-size: 0.7812rem;
   padding: 0.15em 0.55em;
   border-radius: 999px;
   background: var(--panel-2);
@@ -217,7 +217,7 @@ html[data-theme="light"] .take-loop {
 }
 
 .compare-align-toggle button {
-  font-size: 11px;
+  font-size: 0.7812rem;
   padding: 0.2em 0.6em;
   border-radius: 999px;
   border: 1px solid var(--line);
@@ -236,6 +236,6 @@ html[data-theme="light"] .take-loop {
  * rule the rest of the app follows. */
 .transcribe-export-note {
   margin: 0.5em 0 0;
-  font-size: 11px;
+  font-size: 0.7812rem;
   color: var(--subtle);
 }

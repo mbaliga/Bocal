@@ -10,10 +10,10 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.bocal.music"
+        applicationId = "com.asoc.bocal"
         minSdk = 26
         targetSdk = 37
-        versionCode = 8
+        versionCode = 9
         versionName = "1.0.0-rc.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

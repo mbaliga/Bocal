@@ -99,6 +99,22 @@ class BocalReleaseSmokeTest {
         }
     }
 
+    /**
+     * A WebView hosted in Compose's AndroidView without MATCH_PARENT params gets
+     * WRAP_CONTENT height and lays the page out with a forced height of 0: the
+     * nav and onboarding collapsed on a real phone (December 2026). JS clicks
+     * still work in that state, so the workspace test below cannot catch it.
+     */
+    @Test fun webViewLaysThePageOutAtItsRealHeight() {
+        ready()
+        activityRule.scenario.onActivity { activity ->
+            val view = findWebView(activity.window.decorView)!!
+            assertEquals(ViewGroup.LayoutParams.MATCH_PARENT, view.layoutParams.height)
+        }
+        awaitTrue("window.innerHeight > 200 && matchMedia('(min-height: 200px)').matches && !matchMedia('(max-height: 0px)').matches")
+        awaitTrue("(() => { const r = document.querySelector('.mobile-dock').getBoundingClientRect(); return r.width > 200 && r.height > 40; })()")
+    }
+
     @Test fun allWorkspacesMountInsideTheAndroidWebView() {
         ready()
         requireJavascriptTrue("localStorage.setItem('bocal-onboarding-v2','complete'); true")

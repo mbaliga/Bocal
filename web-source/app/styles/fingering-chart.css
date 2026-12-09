@@ -28,7 +28,7 @@ html[data-theme="light"] .fingering-chart .chart-svg { color: #8a8a90; }
 
 .fingering-chart .chart-legend,
 .fingering-chart .pitch-pair small {
-  font-size: 11px;
+  font-size: 0.7812rem;
   color: #9a9aa0;
 }
 html[data-theme="light"] .fingering-chart .chart-legend,
@@ -37,7 +37,7 @@ html[data-theme="light"] .fingering-chart .pitch-pair small {
 }
 
 .fingering-chart .chart-review-badge {
-  font-size: 11px;
+  font-size: 0.7812rem;
 }
 
 /* Focusable chart wrapper: keep the container's own focus ring visually

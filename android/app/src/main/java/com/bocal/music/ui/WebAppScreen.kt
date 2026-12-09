@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
@@ -80,9 +81,16 @@ fun WebAppScreen() {
             when (event) {
                 Lifecycle.Event.ON_PAUSE -> {
                     activity.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                    webViewRef?.let { webView ->
-                        webView.evaluateJavascript("window.dispatchEvent(new Event('bocal:host-pause'))", null)
-                        webView.onPause()
+                    // The system microphone prompt pauses the activity for a moment.
+                    // That is not the user leaving the app, and telling the page so
+                    // makes the tuner cancel the very request the prompt is answering,
+                    // so the first "Allow" started nothing. Skip the pause while a
+                    // microphone request is waiting on the prompt.
+                    if (pendingMicRequest == null) {
+                        webViewRef?.let { webView ->
+                            webView.evaluateJavascript("window.dispatchEvent(new Event('bocal:host-pause'))", null)
+                            webView.onPause()
+                        }
                     }
                 }
                 Lifecycle.Event.ON_RESUME -> webViewRef?.onResume()
@@ -132,6 +140,12 @@ fun WebAppScreen() {
                 .windowInsetsPadding(WindowInsets.systemBars).semantics { contentDescription = "Bocal" },
             factory = { webContext ->
                 WebView(webContext).apply {
+                    // Without explicit MATCH_PARENT params, Compose's AndroidView gives the
+                    // WebView WRAP_CONTENT height, and a WRAP_CONTENT WebView lays the page
+                    // out with a forced layout height of 0: vh/dvh and media-query heights
+                    // read 0, a portrait phone matches the short-landscape rules, and the
+                    // nav and onboarding collapse. fillMaxSize still decides the real size.
+                    layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                     webViewRef = this
                     WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
                     setBackgroundColor(android.graphics.Color.rgb(6, 6, 7))
