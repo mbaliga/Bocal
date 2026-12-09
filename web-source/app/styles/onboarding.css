@@ -1,0 +1,19 @@
+/* First-run guide and instrument picker galleries: keep every card whole.
+
+   Decks used to snap each card to its centre. Scroll position 0 is not a
+   centre snap point for the first card, so a WebView could settle a deck a
+   card or two along, leaving the selected card cut at the left edge. Cards
+   now snap to the deck's start padding, where the first card already sits,
+   and InstrumentExperience.tsx scrolls the selected card to that same line. */
+.instrument-gallery-section .instrument-panel { scroll-snap-align: start; }
+.instrument-gallery-section .instrument-panel-deck { scroll-snap-type: x proximity; }
+
+/* The last deck used to end flush with the gallery's clipping edge. Leave
+   room below it so it scrolls fully clear, and mark where the gallery stops
+   and the footer with "Use this instrument" begins. */
+.onboarding-gallery { padding-bottom: 24px; }
+.onboarding-actions { border-top: 1px solid var(--line); }
+
+@media (max-width: 680px) {
+  .instrument-gallery-section .instrument-panel-deck { scroll-padding-inline: 14px; }
+}

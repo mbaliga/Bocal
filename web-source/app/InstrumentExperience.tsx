@@ -12,8 +12,9 @@ import {
   Wind,
   X,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useModalFocus } from "./useModalFocus";
+import "./styles/onboarding.css";
 import { INSTRUMENTS, type InstrumentId } from "./instruments";
 
 export const BOCAL_ONBOARDING_KEY = "bocal-onboarding-v2";
@@ -223,18 +224,73 @@ const GALLERY_SECTIONS: { id: string; label: string; items: GalleryInstrument[];
   { id: "vocal", label: "Vocal", items: VOCAL_GALLERY_INSTRUMENTS, ariaLabel: "Vocal instruments" },
 ];
 
+// Matches the .55s flex transition on .instrument-panel in globals.css.
+const CARD_WIDEN_MS = 600;
+
+function deckInlinePadding(deck: HTMLElement) {
+  const style = getComputedStyle(deck);
+  return { start: parseFloat(style.paddingLeft) || 0, end: parseFloat(style.paddingRight) || 0 };
+}
+
+function cardFitsInDeck(card: HTMLElement) {
+  const deck = card.parentElement;
+  if (!deck) return true;
+  const deckBox = deck.getBoundingClientRect();
+  const cardBox = card.getBoundingClientRect();
+  const pad = deckInlinePadding(deck);
+  return cardBox.left >= deckBox.left + pad.start - 1 && cardBox.right <= deckBox.right - pad.end + 1;
+}
+
+function alignCardToDeckStart(card: HTMLElement) {
+  const deck = card.parentElement;
+  if (!deck) return;
+  const offset = card.getBoundingClientRect().left - deck.getBoundingClientRect().left - deckInlinePadding(deck).start;
+  const max = deck.scrollWidth - deck.clientWidth;
+  deck.scrollLeft = Math.min(max, Math.max(0, deck.scrollLeft + offset));
+}
+
 // Shared by the instrument picker and the first onboarding step so both lay
 // the four decks out identically, each under its own heading.
 function InstrumentGallerySections({ focusedId, selectedId, onFocus }: { focusedId: string; selectedId: InstrumentId; onFocus: (id: string) => void }) {
-  // Bring the current instrument's card into view inside its (horizontally
-  // scrolling) deck on first paint, without moving the page vertically.
+  // Bring the current instrument's card fully into view inside its
+  // (horizontally scrolling) deck, lined up with the deck's start padding.
+  // Only the deck scrolls: scrollIntoView would also move the overlay.
+  // It runs before paint, on the next frame (after scroll snapping has
+  // settled) and on every resize until the person touches the gallery: an
+  // Android WebView can lay the page out wide first and then shrink to the
+  // phone width, which re-snapped the deck several cards along.
   const rootRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const alignSelected = () => root.querySelectorAll<HTMLElement>(".instrument-panel.is-selected").forEach(alignCardToDeckStart);
+    alignSelected();
+    let frame = requestAnimationFrame(alignSelected);
+    const onResize = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(alignSelected); };
+    const stopFollowing = () => window.removeEventListener("resize", onResize);
+    window.addEventListener("resize", onResize);
+    root.addEventListener("pointerdown", stopFollowing, { once: true });
+    root.addEventListener("touchstart", stopFollowing, { once: true, passive: true });
+    root.addEventListener("wheel", stopFollowing, { once: true, passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      stopFollowing();
+      root.removeEventListener("pointerdown", stopFollowing);
+      root.removeEventListener("touchstart", stopFollowing);
+      root.removeEventListener("wheel", stopFollowing);
+    };
+  }, [selectedId]);
+  // A tapped card widens over about half a second. Once it has, scroll it
+  // fully into view if the widening pushed part of it off the deck.
+  const firstFocus = useRef(true);
   useEffect(() => {
-    rootRef.current?.querySelectorAll<HTMLElement>(".instrument-panel.is-selected").forEach((card) => {
-      const deck = card.parentElement;
-      if (deck) deck.scrollLeft = Math.max(0, card.offsetLeft - 14);
-    });
-  }, []);
+    if (firstFocus.current) { firstFocus.current = false; return; }
+    const timer = window.setTimeout(() => {
+      const card = rootRef.current?.querySelector<HTMLElement>(".instrument-panel.is-focused");
+      if (card && !cardFitsInDeck(card)) alignCardToDeckStart(card);
+    }, CARD_WIDEN_MS);
+    return () => window.clearTimeout(timer);
+  }, [focusedId]);
   return (
     <div ref={rootRef} className="instrument-gallery-sections">
       {GALLERY_SECTIONS.map((section) => (
@@ -415,6 +471,14 @@ export function OnboardingGuide({
 }) {
   const [step, setStep] = useState(0);
   const [focusedId, setFocusedId] = useState<string>(selectedId);
+  // The saved instrument is restored just after the guide first opens, so
+  // follow it: otherwise the default alto stays focused (and is what "Use
+  // this instrument" picks) while another card wears the "Current" mark.
+  const [followedId, setFollowedId] = useState<InstrumentId>(selectedId);
+  if (followedId !== selectedId) {
+    setFollowedId(selectedId);
+    setFocusedId(selectedId);
+  }
   const finish = () => { setStep(0); onComplete(); };
   useEscape(open, finish);
   const modalRef = useModalFocus<HTMLDivElement>(open);
