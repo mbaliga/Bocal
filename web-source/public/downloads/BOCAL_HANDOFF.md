@@ -102,8 +102,8 @@ exhaustive — see the source and regression tests named below for the current d
 - **Android** (`android/`): a thin native shell. `MainActivity` sets content to
   `WebAppScreen()`, a WebView loading this app's static build from
   `appassets.androidplatform.net` (so `getUserMedia` works without cleartext
-  traffic). Compile/target SDK 37. Permissions: `RECORD_AUDIO` and `VIBRATE` only —
-  no `INTERNET`. Two third-party glTF instrument models ship in
+  traffic). Compile/target SDK 37. Permissions: `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS`
+  (WebView audio capture) and `VIBRATE` only — no `INTERNET`. Two third-party glTF instrument models ship in
   `android/app/src/main/assets/www/models` (alto sax, oboe); see
   `android/THIRD_PARTY_NOTICES.md` and `android/MODEL_MANIFEST.md` for licensing.
   The earlier native Kotlin/Compose product surface was removed; the WebView shell

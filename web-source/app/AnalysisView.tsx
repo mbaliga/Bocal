@@ -7,6 +7,7 @@ import { fullNoteLabel, frequencyFromMidi, type NotationSystem } from "./notatio
 import { advanceHarmonicSmoothing, decimateLinear, findHarmonicPeaks, isModulating, type HarmonicSmoothEntry } from "./harmonics";
 import { columnIntervalMs, readSpectrogramTheme, SpectrogramPainter } from "./spectrogram";
 import { detectPitchYin } from "./pitch-engine";
+import { AudioStartTimeoutError, primeAudioContext, waitUntilRunning } from "./audio-start";
 import { TranscribePanel } from "./TranscribePanel";
 import { TakePitchTrace, forgetTakeAnalysis, type TakeOverlayAlign } from "./TakePitchTrace";
 import { recordPracticeActivity } from "./practice-data";
@@ -373,10 +374,13 @@ export function AnalysisView({
     let audioContext: AudioContext | null = null;
     const stillCurrent = () => mountedRef.current && captureGateRef.current.accepts(ticket) && !document.hidden;
     try {
+      // Start audio inside the tap, before the microphone prompt can outlast
+      // the browser's user-gesture window (see audio-start.ts).
+      const primed = primeAudioContext(null, () => new AudioContext());
+      audioContext = primed.context;
       stream = await navigator.mediaDevices.getUserMedia({ audio: { autoGainControl: false, echoCancellation: false, noiseSuppression: false } });
-      if (!stillCurrent()) { stream.getTracks().forEach((track) => track.stop()); return; }
-      audioContext = new AudioContext();
-      if (audioContext.state === "suspended") await audioContext.resume();
+      if (!stillCurrent()) { stream.getTracks().forEach((track) => track.stop()); await audioContext.close(); return; }
+      await waitUntilRunning(primed);
       if (!stillCurrent()) { stream.getTracks().forEach((track) => track.stop()); await audioContext.close(); return; }
       const analyser = audioContext.createAnalyser();
       analyser.fftSize = 8192; analyser.smoothingTimeConstant = 0.72;
@@ -390,7 +394,9 @@ export function AnalysisView({
     } catch (error) {
       stream?.getTracks().forEach((track) => track.stop());
       if (audioContext && audioContext.state !== "closed") void audioContext.close().catch(() => undefined);
-      if (stillCurrent()) {
+      if (stillCurrent() && error instanceof AudioStartTimeoutError) {
+        setMessage("The microphone is ready, but audio did not start. Tap Start analysis again.");
+      } else if (stillCurrent()) {
         const name = error instanceof DOMException ? error.name : "";
         setMessage(name === "NotAllowedError" ? "Microphone permission was denied. Allow access, then start analysis again." : name === "NotFoundError" ? "No microphone was found." : "The microphone could not start. Check whether another app is using it, then retry.");
       }

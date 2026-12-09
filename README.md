@@ -99,7 +99,8 @@ described in earlier versions of this document have been deleted as dead code â€
 nothing reachable from `MainActivity` ever loaded them, and removing them took the
 debug APK from ~34 MB to ~19 MB. `INTERNET` is absent from standard builds; the
 unfinished optional shared-session beta has a separate beta build type that needs it;
-`RECORD_AUDIO` and `VIBRATE` remain the only permissions, and `allowBackup` is now
+`RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS` (WebView audio capture, granted at install)
+and `VIBRATE` are the only permissions, and `allowBackup` is now
 `false`.
 
 The web app's own saxophone and oboe 3D labs inline **two** detailed third-party

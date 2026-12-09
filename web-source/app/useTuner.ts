@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CaptureRequestGate } from "./take-policy";
 import { useForegroundPause } from "./use-foreground-pause";
+import { AudioStartTimeoutError, primeAudioContext, waitUntilRunning } from "./audio-start";
 import {
   DAMPING_PRESETS,
   SENSITIVITY_PRESETS,
@@ -446,16 +447,23 @@ export function useTuner(instrument: InstrumentProfile, options: UseTunerOptions
     let acquiredStream: MediaStream | null = null;
     let acquiredContext: AudioContext | null = null;
     try {
+      // Create and resume the AudioContext now, while this tap still counts
+      // as a user gesture. On a fresh Android install the microphone prompt
+      // can outlast the browser's activation window, and a context first
+      // resumed after it may never start.
+      const primed = primeAudioContext(audioContextRef.current, () => new AudioContext());
+      const audioContext = primed.context;
+      acquiredContext = audioContext;
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: { autoGainControl: false, echoCancellation: false, noiseSuppression: false },
       });
       acquiredStream = stream;
-      if (!stillCurrent()) { stream.getTracks().forEach((track) => track.stop()); return; }
-      const audioContext = !audioContextRef.current || audioContextRef.current.state === "closed"
-        ? new AudioContext()
-        : audioContextRef.current;
-      acquiredContext = audioContext;
-      if (audioContext.state === "suspended") await audioContext.resume();
+      if (!stillCurrent()) {
+        stream.getTracks().forEach((track) => track.stop());
+        if (audioContext !== audioContextRef.current) void audioContext.close().catch(() => undefined);
+        return;
+      }
+      await waitUntilRunning(primed);
       if (!stillCurrent()) {
         stream.getTracks().forEach((track) => track.stop());
         if (audioContext !== audioContextRef.current) void audioContext.close().catch(() => undefined);
@@ -604,6 +612,10 @@ export function useTuner(instrument: InstrumentProfile, options: UseTunerOptions
       // is wrong for a missing device, a device already in use, or a
       // browser without any audio input at all (engineering.md: "Every
       // getUserMedia failure is reported as a permission problem").
+      if (error instanceof AudioStartTimeoutError) {
+        setMicMessage("The microphone is ready, but audio did not start. Tap the start button again.");
+        return;
+      }
       const name = error instanceof DOMException ? error.name : "";
       setMicMessage(
         name === "NotAllowedError" || name === "SecurityError"

@@ -48,6 +48,8 @@ test("the shipping Android tree (/android) is a hardened, local-first WebView sh
     "utf8",
   );
   assert.match(manifest, /RECORD_AUDIO/);
+  // WebView audio capture needs it alongside RECORD_AUDIO (normal permission, no prompt).
+  assert.match(manifest, /uses-permission[^>]+MODIFY_AUDIO_SETTINGS/);
   assert.doesNotMatch(manifest, /uses-permission[^>]+INTERNET/);
   assert.match(betaManifest, /uses-permission[^>]+INTERNET/);
   assert.match(manifest, /android:allowBackup="false"/);
