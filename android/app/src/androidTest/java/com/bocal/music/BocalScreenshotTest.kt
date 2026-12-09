@@ -25,7 +25,7 @@ import org.junit.runner.RunWith
  * could time out is recorded in the JSON instead of failing the run.
  *
  * Output (app-specific external storage, no permission needed):
- *   /sdcard/Android/data/com.bocal.music/files/screens/
+ *   /sdcard/Android/data/com.asoc.bocal/files/screens/
  *     tune-onboarding-skipped.png / .json
  *     onboarding-shown.png / .json
  *

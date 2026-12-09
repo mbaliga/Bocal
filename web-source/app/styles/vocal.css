@@ -357,7 +357,7 @@
   .vocal-readout div { font-size: 1.0625rem; }
   .vocal-range-row { grid-template-columns: 62px 48px minmax(0, 1fr); gap: 8px; }
 }
-@media (orientation: landscape) and (max-height: 520px) {
+@media (orientation: landscape) and (min-height: 200px) and (max-height: 520px) {
   .vocal-graph-plot { height: clamp(200px, 62vh, 340px); }
 }
 

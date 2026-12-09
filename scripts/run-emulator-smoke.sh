@@ -4,6 +4,8 @@ mkdir -p qa/reports/android
 collect() {
   adb logcat -d > qa/reports/android/logcat.txt 2>&1 || true
   adb exec-out screencap -p > qa/reports/android/emulator.png 2>/dev/null || true
+  # Real-WebView screenshots and layout diagnostics written by BocalScreenshotTest.
+  adb pull /sdcard/Android/data/com.asoc.bocal/files/screens qa/reports/android/screens >/dev/null 2>&1 || true
 }
 trap collect EXIT
 app=$(find emulator-apks -name app-debug.apk -print -quit)

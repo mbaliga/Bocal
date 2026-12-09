@@ -11,7 +11,7 @@ set -uo pipefail
 
 api="${BOCAL_EMULATOR_API:-unknown}"
 out="qa/reports/webview-screens/api-${api}"
-pkg="com.bocal.music"
+pkg="com.asoc.bocal"
 remote="/sdcard/Android/data/${pkg}/files/screens"
 mkdir -p "$out"
 
@@ -33,7 +33,7 @@ adb logcat -c || true
 } > "$out/device.txt" 2>&1
 
 adb shell am instrument -w -r -e class com.bocal.music.BocalScreenshotTest \
-  com.bocal.music.test/androidx.test.runner.AndroidJUnitRunner | tee "$out/instrumentation.txt"
+  com.asoc.bocal.test/androidx.test.runner.AndroidJUnitRunner | tee "$out/instrumentation.txt"
 
 adb pull "$remote" "$out/" || {
   echo "adb pull failed; falling back to run-as (debug build)" >&2
