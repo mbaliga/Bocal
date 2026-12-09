@@ -716,7 +716,7 @@ export const TunerView = memo(function TunerView({
 
   return (
     <div className="content-wrap tuner-layout">
-      <section className="section-heading" id="ctx-tune-top">
+      <section className="section-heading">
         <div>
           <p className="eyebrow">Tune · {instrument.name}</p>
           <h1>Find the center.</h1>

@@ -1,7 +1,5 @@
 "use client";
 import "./native-bridge";
-import "./styles/context-pill.css";
-import "./styles/dock-edges.css";
 import "./styles/dock-clarity.css";
 
 import {
@@ -18,7 +16,6 @@ import {
   Moon,
   Pause,
   Play,
-  Settings,
   Settings2,
   Sun,
   Timer,
@@ -27,17 +24,16 @@ import {
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AnalysisView, type AnalysisMode } from "./AnalysisView";
-import { revealSection } from "./context-scroll";
+import { AnalysisView } from "./AnalysisView";
+import { ArcDock } from "./ArcDock";
+import { dockShape } from "./arc-dock-geometry";
 import {
   contextKeyFor,
   contextSeatsFor,
-  isScrollWorkspace,
+  hasTunerButton,
   parseContextSeats,
   resolveContextSeat,
-  seatsForValue,
   serialiseContextSeats,
-  type Seat,
   type WorkspaceMode,
 } from "./context-seats";
 import {
@@ -155,49 +151,6 @@ function navLabelFor(itemId: Mode): string {
   return navItems.find((item) => item.id === itemId)?.label ?? "";
 }
 
-// Everything below derives from the one bar curve ARC_PATH (viewBox 400x100;
-// x linear in t, evenly spaced control x's). The ends sit at x 34 and 366 so
-// the round caps of the 61-unit stroke (30.5 each side) stay inside the
-// viewBox: at x 22/378 they reached past it and the SVG clipped both ends.
-// Seats at t = .1/.3/.5/.7/.9 keep the widest active keycap ("Practice")
-// clear of the screen edge on a 360 px phone.
-//
-// ARC_SEATS: button centers, taken from the Bézier at each t — the row rides the curve.
-// ARC_TILTS: the curve's tangent angle at each seat, so icons/labels lie along the arc.
-const ARC_PATH = "M34 62 Q200 27 366 62";
-const ARC_SEATS = [
-  { left: "16.8%", top: "55.7%" },
-  { left: "33.4%", top: "47.3%" },
-  { left: "50.0%", top: "44.5%" },
-  { left: "66.6%", top: "47.3%" },
-  { left: "83.2%", top: "55.7%" },
-];
-const ARC_TILTS = ["-9.57deg", "-4.82deg", "0deg", "4.82deg", "9.57deg"];
-
-// The workspace view switch rides its own shallower arc so the dock reads as
-// two stacked curves, as in the reference. Seats are computed at runtime
-// rather than baked in like ARC_SEATS; context-seats.ts decides which two a
-// workspace gets.
-const PILL_VIEWBOX = { w: 200, h: 48 };
-const PILL_PATH = "M16 32 Q100 16 184 32";
-const PILL_POINTS: [number, number][] = [[16, 32], [100, 16], [184, 32]];
-
-function pillSeat(index: number, count: number) {
-  // Two seats sit at t = .22 / .78 rather than .25 / .75: with each seat
-  // capped at just under half the pill (dock-clarity.css), that spacing keeps
-  // the two hit areas from overlapping, so a tap on the edge of the pressed
-  // seat never lands on the other one.
-  const t = count === 2 ? (index === 0 ? 0.22 : 0.78) : (index + 0.5) / count;
-  const [p0, p1, p2] = PILL_POINTS;
-  const at = (a: number, b: number, c: number) => (1 - t) ** 2 * a + 2 * (1 - t) * t * b + t ** 2 * c;
-  const slope = (a: number, b: number, c: number) => 2 * (1 - t) * (b - a) + 2 * t * (c - b);
-  return {
-    left: `${(at(p0[0], p1[0], p2[0]) / PILL_VIEWBOX.w) * 100}%`,
-    top: `${(at(p0[1], p1[1], p2[1]) / PILL_VIEWBOX.h) * 100}%`,
-    tilt: `${(Math.atan2(slope(p0[1], p1[1], p2[1]), slope(p0[0], p1[0], p2[0])) * 180) / Math.PI}deg`,
-  };
-}
-
 const CUSTOM_TEMPERAMENT_FALLBACK = loadCustomTemperamentCents(null);
 const EMPTY_SEATS: Record<string, string> = {};
 
@@ -305,9 +258,10 @@ export default function Home() {
     precision,
     displayMode,
   });
-  // The dock pill: two seats for the workspace on screen. The last seat per
-  // workspace is remembered; the tuner's Written / Concert seats are the
-  // existing readout setting, so they are not stored a second time.
+  // The dock's second level: two segments where the screen has two real
+  // modes (context-seats.ts decides where). The last segment per workspace is
+  // remembered; the tuner's Written / Concert segments are the existing
+  // readout setting, so they are not stored a second time.
   const [storedSeats, setStoredSeats] = usePersistedSetting<Record<string, string>>(
     CONTEXT_SEATS_KEY,
     parseContextSeats,
@@ -315,34 +269,19 @@ export default function Home() {
     serialiseContextSeats,
   );
   const seatKey = contextKeyFor(mode, instrument);
-  const scrollSeats = isScrollWorkspace(seatKey);
-  // Seats that only scroll a long page (Pulse, Practice, Tone, Warm-ups,
-  // Chords, the charts) are jumps, not a view: they are never stored, the
-  // page opens at the top, and the pressed seat follows the scroll position.
-  const [scrolledSeat, setScrolledSeat] = useState<{ key: string; id: string } | null>(null);
-  const seatValue = seatKey === "tune:pitch"
-    ? displayMode
-    : scrollSeats
-      ? (scrolledSeat?.key === seatKey ? scrolledSeat.id : contextSeatsFor(mode, instrument)[0].id)
-      : resolveContextSeat(seatKey, storedSeats);
-  const seats = seatsForValue(seatKey, seatValue);
+  const seatGroup = contextSeatsFor(mode, instrument);
+  const seatValue = seatKey === null ? undefined : seatKey === "tune:pitch" ? displayMode : resolveContextSeat(seatKey, storedSeats);
   const setSeatValue = useCallback(
-    (key: string, value: string) => {
+    (key: string | null, value: string) => {
+      if (key === null) return;
       if (key === "tune:pitch") {
         if (value === "written" || value === "concert") setDisplayMode(value);
-        return;
-      }
-      if (isScrollWorkspace(key)) {
-        setScrolledSeat({ key, id: value });
         return;
       }
       setStoredSeats((current) => (current[key] === value ? current : { ...current, [key]: value }));
     },
     [setDisplayMode, setStoredSeats],
   );
-  // While a tapped seat's smooth scroll runs, the scroll tracker below would
-  // briefly report the seat the page is passing through; this holds the tap.
-  const seatTapHoldRef = useRef(0);
 
   useEffect(() => {
     let shouldOpen = true;
@@ -433,8 +372,7 @@ export default function Home() {
     setMode(nextMode);
   }, [tuner]);
 
-  // The header picker is the only instrument chooser; the dock pill switches
-  // the view inside the workspace instead.
+  // The header picker is the only instrument chooser.
   const chooseInstrument = useCallback(
     (nextId: InstrumentId) => {
       if (nextId === instrumentId) {
@@ -453,60 +391,12 @@ export default function Home() {
     [instrumentId, tuner],
   );
 
-  const chooseSeat = (seat: Seat) => {
-    setSeatValue(seatKey, seat.id);
-    if (seat.section) {
-      seatTapHoldRef.current += 1;
-      window.setTimeout(() => {
-        seatTapHoldRef.current -= 1;
-      }, 900);
-      revealSection(seat.section, { focus: true });
-    }
-  };
-
   // Each workspace opens at its top. Without this, leaving a long page and
   // coming back kept the old scroll offset, so a workspace could open part
   // way down with its main controls off screen.
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [mode]);
-
-  // For a scroll-only workspace, the pressed seat is the last section whose
-  // top has passed 40% of the screen height (the first seat at the very top,
-  // the last one once the page cannot scroll further).
-  useEffect(() => {
-    if (!isScrollWorkspace(seatKey)) return;
-    const list = contextSeatsFor(mode, instrument);
-    let frame = 0;
-    const measure = () => {
-      frame = 0;
-      if (seatTapHoldRef.current > 0) {
-        frame = window.requestAnimationFrame(measure);
-        return;
-      }
-      const line = window.innerHeight * 0.4;
-      const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
-      let current = list[0].id;
-      for (const seat of list) {
-        const top = seat.section ? document.getElementById(seat.section)?.getBoundingClientRect().top : undefined;
-        if (top === undefined) continue;
-        if (top <= line || (atEnd && window.scrollY > 4 && top < window.innerHeight)) current = seat.id;
-      }
-      if (window.scrollY <= 4) current = list[0].id;
-      setScrolledSeat((previous) => (previous?.key === seatKey && previous.id === current ? previous : { key: seatKey, id: current }));
-    };
-    const onScroll = () => {
-      if (!frame) frame = window.requestAnimationFrame(measure);
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    frame = window.requestAnimationFrame(measure);
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.cancelAnimationFrame(frame);
-    };
-    // `mode` and `instrument` only matter through seatKey.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seatKey]);
 
   // Android Back (WebAppScreen.kt calls window.bocalBack): close the open
   // dialog first, then step back to Tune from any other workspace. Only on
@@ -623,7 +513,7 @@ export default function Home() {
   }, [setCustomCents]);
 
   return (
-    <div className={`app-shell nav-${railSide}`}>
+    <div className={`app-shell nav-${railSide} dock-${dockShape(Boolean(seatGroup), hasTunerButton(mode))}`}>
       <a className="skip-to-content" href="#bocal-main">Skip to content</a>
       <aside className="side-rail" aria-label="Primary navigation">
         <button className="brand-mark" onClick={() => selectMode("tune")} aria-label="Bocal home">
@@ -761,7 +651,7 @@ export default function Home() {
               ? <HarmonicaChart instrument={instrument} notation={notation} tonic={saTonic} onBack={() => selectMode("tune")} reading={tuner.reading ? { midi: tuner.reading.concertMidi, cents: tuner.reading.cents } : null} listening={tuner.listening} onListen={tuner.start} seat={seatValue} onSeatChange={(next) => setSeatValue(seatKey, next)} />
               : <SaxophoneLab onBack={() => selectMode("tune")} instrumentId={instrumentId} notation={notation} saTonic={saTonic} seat={seatValue} onSeatChange={(next) => setSeatValue(seatKey, next)} />)}
         {mode === "pulse" && <PulseView tuningOptions={tuningOptions} />}
-        {mode === "analyze" && <AnalysisView instrument={instrument} notation={notation} saTonic={saTonic} mode={seatValue as AnalysisMode} onModeChange={(next) => setSeatValue("analyze", next)} />}
+        {mode === "analyze" && <AnalysisView instrument={instrument} notation={notation} saTonic={saTonic} />}
         {mode === "practice" && (
           <PracticeView
             onOpenTuner={() => selectMode("tune")}
@@ -772,101 +662,16 @@ export default function Home() {
         )}
       </main>
 
-<div className="mobile-dock">
-        {/* A centered segmented pill (the workspace view switch) with the
-            settings button to its right, floating above an arced bar whose
-            active tab is a compact pill hugging its glyph. The left "local
-            only" lock circle was removed: it looked like a button and did
-            nothing. The privacy note stays on the tuner and analysis cards. */}
-        <div className="dock-top">
-          <div className="dock-pill" role="group" aria-label="Workspace view">
-            <svg className="pill-track" viewBox={`0 0 ${PILL_VIEWBOX.w} ${PILL_VIEWBOX.h}`} aria-hidden="true" focusable="false">
-              <defs>
-                <linearGradient id="pillFill" x1="0" y1="6" x2="0" y2="44" gradientUnits="userSpaceOnUse">
-                  <stop offset="0" stopColor="#1a1c23" />
-                  <stop offset="1" stopColor="#23262f" />
-                </linearGradient>
-              </defs>
-              {/* Recessed track: dark seam, then a bottom-lit fill, so the
-                  groove reads as cut into the dock (Hyle crater logic). */}
-              <path d={PILL_PATH} fill="none" stroke="#0a0b0f" strokeWidth="36" strokeLinecap="round" />
-              <path d={PILL_PATH} fill="none" stroke="url(#pillFill)" strokeWidth="32" strokeLinecap="round" />
-            </svg>
-            {seats.map((seat, index) => {
-              const place = pillSeat(index, seats.length);
-              const pressed = seatValue === seat.id;
-              return (
-                <button
-                  key={`${seatKey}:${seat.id}`}
-                  className={pressed ? "is-active" : ""}
-                  aria-pressed={pressed}
-                  title={seat.title}
-                  style={{ left: place.left, top: place.top, "--tilt": place.tilt } as React.CSSProperties}
-                  onClick={() => chooseSeat(seat)}
-                >
-                  {seat.label}
-                </button>
-              );
-            })}
-          </div>
-          <button className="dock-side-button dock-settings" aria-label="Open settings" title="Settings" onClick={() => setDownloadCenterOpen(true)}><Settings size={20} aria-hidden="true" /></button>
-        </div>
-        <nav className="mobile-nav is-arc" aria-label="Primary navigation">
-          {/* The 4:1 box uses height:0/padding-bottom:25% (NOT the aspect-ratio
-              property, which collapsed to zero height on some Android WebView
-              renderers and scrambled every percentage seat); .arc-inner is the
-              box the SVG and seats position against. */}
-          <div className="arc-inner">
-            <svg className="arc-shape" viewBox="0 0 400 100" aria-hidden="true" focusable="false">
-              {/* Molded-bar shading per the Hyle tactile kit (gunmetal set):
-                  no outline ring — the shape is carried by light. A dark seam
-                  underlay, a vertical srf gradient fill, a top-lip sheen, and
-                  a faint bottom rim-light where the bar catches bounce. */}
-              <defs>
-                <linearGradient id="arcFill" x1="0" y1="8" x2="0" y2="94" gradientUnits="userSpaceOnUse">
-                  <stop offset="0" stopColor="#282d37" />
-                  <stop offset="0.55" stopColor="#1f2129" />
-                  <stop offset="1" stopColor="#171922" />
-                </linearGradient>
-                <linearGradient id="arcSheen" x1="0" y1="10" x2="0" y2="92" gradientUnits="userSpaceOnUse">
-                  <stop offset="0" stopColor="rgba(255,255,255,0.12)" />
-                  <stop offset="0.4" stopColor="rgba(255,255,255,0.02)" />
-                  <stop offset="1" stopColor="rgba(255,255,255,0)" />
-                </linearGradient>
-                <linearGradient id="arcRim" x1="0" y1="10" x2="0" y2="94" gradientUnits="userSpaceOnUse">
-                  <stop offset="0" stopColor="rgba(255,255,255,0)" />
-                  <stop offset="0.8" stopColor="rgba(255,255,255,0)" />
-                  <stop offset="1" stopColor="rgba(255,255,255,0.07)" />
-                </linearGradient>
-              </defs>
-              <path d={ARC_PATH} fill="none" stroke="#0c0e13" strokeWidth="61" strokeLinecap="round" />
-              <path d={ARC_PATH} fill="none" stroke="url(#arcFill)" strokeWidth="58" strokeLinecap="round" />
-              <path d={ARC_PATH} fill="none" stroke="url(#arcSheen)" strokeWidth="56" strokeLinecap="round" />
-              <path d={ARC_PATH} fill="none" stroke="url(#arcRim)" strokeWidth="58" strokeLinecap="round" />
-            </svg>
-            {navItems.map((item, index) => {
-              const Icon = navIconFor(item.id, instrument);
-              const active = mode === item.id;
-              return (
-                <button
-                  key={item.id}
-                  className={active ? "is-active" : ""}
-                  aria-current={active ? "page" : undefined}
-                  aria-label={navLabelFor(item.id)}
-                  aria-keyshortcuts={String(index + 1)}
-                  style={{ left: ARC_SEATS[index].left, top: ARC_SEATS[index].top, "--tilt": ARC_TILTS[index] } as React.CSSProperties}
-                  onClick={() => selectMode(item.id)}
-                >
-                  {/* Every seat carries its name: an icon alone does not say
-                      what Pulse or Analyze is. Inactive names sit under the
-                      icon (dock-clarity.css); the active one rides the keycap. */}
-                  <Icon size={19} /><span className={active ? undefined : "arc-label"} aria-hidden="true">{navLabelFor(item.id)}</span>
-                </button>
-              );
-            })}
-          </div>
-        </nav>
-      </div>
+<ArcDock
+        tabs={navItems.map((item) => ({ id: item.id, label: navLabelFor(item.id), icon: navIconFor(item.id, instrument) }))}
+        activeIndex={navItems.findIndex((item) => item.id === mode)}
+        onSelectTab={(index) => selectMode(navItems[index].id)}
+        segments={seatGroup}
+        segmentKey={seatKey}
+        segmentValue={seatValue ?? null}
+        onSelectSegment={(next) => setSeatValue(seatKey, next)}
+        tuner={hasTunerButton(mode) ? { listening: tuner.listening, onToggle: tuner.start } : null}
+      />
     </div>
   );
 }

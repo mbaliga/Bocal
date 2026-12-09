@@ -30,7 +30,6 @@ import {
 } from "lucide-react";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { CallAndResponse } from "./CallAndResponse";
-import { OBOE_VIEW_IDS } from "./context-seats";
 import { FingeringChart } from "./FingeringChart";
 import { centerNoteInStrip } from "./horizontal-scroll";
 import { FINGERING_CHARTS } from "./fingering-charts";
@@ -160,19 +159,15 @@ export function SaxophoneLab({
   instrumentId?: InstrumentId;
   notation?: NotationSystem;
   saTonic?: number;
-  /** The view the dock pill holds for this lab, and how the lab reports its own change of view. Both optional. */
+  /** The Learn / Challenge mode the phone dock holds for the saxophone lab, and how the lab reports its own change. Both optional. */
   seat?: string;
   onSeatChange?: (next: string) => void;
 }) {
   const tier = INSTRUMENTS[instrumentId].labTier;
-  if (tier === "anatomy") return <OboeLab onBack={onBack} instrumentId={instrumentId} notation={notation} saTonic={saTonic} viewPreset={seat === undefined ? undefined : sanitiseOboeView(seat)} onViewPresetChange={onSeatChange} />;
+  if (tier === "anatomy") return <OboeLab onBack={onBack} instrumentId={instrumentId} notation={notation} saTonic={saTonic} />;
   if (tier === "chart") return <FingeringChartLab onBack={onBack} instrumentId={instrumentId} notation={notation} saTonic={saTonic} />;
   if (tier === "none") return <LabUnavailable onBack={onBack} instrumentId={instrumentId} />;
   return <SaxFingeringLab onBack={onBack} instrumentId={instrumentId} notation={notation} saTonic={saTonic} seat={seat} onSeatChange={onSeatChange} />;
-}
-
-function sanitiseOboeView(seat: string): InstrumentViewId | undefined {
-  return (OBOE_VIEW_IDS as readonly string[]).indexOf(seat) >= 0 ? (seat as InstrumentViewId) : undefined;
 }
 
 /**
@@ -568,9 +563,9 @@ function SaxFingeringLab({
     setActiveKeys(new Set(selectedChoice.keys));
   };
 
-  // The dock pill's Learn / Challenge seats and this lab's own two buttons are
-  // the same switch: the pill drives the same handlers the buttons call, and a
-  // change made with the buttons is reported back to the pill.
+  // The phone dock's Learn / Challenge segments and this lab's own two buttons
+  // are the same switch: the dock drives the same handlers the buttons call,
+  // and a change made with the buttons is reported back to the dock.
   const seatTrainerMode = seat === "learn" || seat === "challenge" ? seat : undefined;
   const trainerModeRef = useRef(trainerMode);
   const reportedModeRef = useRef(trainerMode);

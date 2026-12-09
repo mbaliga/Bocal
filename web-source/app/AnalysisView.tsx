@@ -65,7 +65,7 @@ export function AnalysisView({
   instrument: InstrumentProfile;
   notation: NotationSystem;
   saTonic: number;
-  /** Optional: the view the dock pill holds. Leave both out and the view keeps its own choice. */
+  /** Optional: a view chosen from outside. Leave both out and the view keeps its own choice. */
   mode?: AnalysisMode;
   onModeChange?: (next: AnalysisMode) => void;
 }) {

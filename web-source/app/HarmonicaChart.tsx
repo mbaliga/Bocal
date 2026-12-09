@@ -45,7 +45,7 @@ export type HarmonicaChartProps = {
   reading: HarmonicaTunerReading | null;
   listening: boolean;
   onListen: () => void;
-  /** Chromatic only: the slide position ("out" | "in") the dock pill holds, and how the chart reports its own change. Both optional. */
+  /** Chromatic only: the slide position ("out" | "in") the phone dock holds, and how the chart reports its own change. Both optional. */
   seat?: string;
   onSeatChange?: (next: string) => void;
 };
@@ -126,8 +126,8 @@ function HarmonicaChartBody({
     if (twin) setSelectedId(twin.id);
   }, [chart, shown.hole, shown.breath, slideView]);
 
-  // The dock pill's Slide out / Slide in seats and the chart's own slide
-  // toggle are one switch; a chart that cannot slide ignores the pill.
+  // The phone dock's Slide out / Slide in segments and the chart's own slide
+  // toggle are one switch; a chart that cannot slide ignores the dock.
   useSeatSync<string>(
     isChromatic && (seat === "in" || seat === "out") ? seat : undefined,
     slideView ? "in" : "out",
@@ -277,7 +277,7 @@ function HarmonicaChartBody({
         </div>
       </header>
 
-      <div className="harmonica-chart" id="ctx-lab-chart" ref={containerRef} tabIndex={-1}>
+      <div className="harmonica-chart" ref={containerRef} tabIndex={-1}>
         <div className="chart-review-badge"><ShieldQuestion size={13} /> {chart.review}</div>
         <p className="harmonica-caveat">{chart.caveat}</p>
 

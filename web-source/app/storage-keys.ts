@@ -42,7 +42,7 @@ export const VOCAL_MELODIES_KEY = "bocal-vocal-melodies-v1";
 /** The diatonic harmonica's chosen key id (one of HARMONICA_KEYS in fingering-charts/harmonica.ts); read through sanitiseHarmonicaKey. */
 export const HARMONICA_KEY_STORAGE_KEY = "bocal-harmonica-key-v1";
 
-/** The last view chosen on the dock pill for each workspace (JSON object of workspace key to seat id, sanitised by context-seats.ts). */
+/** The last segment chosen on the phone dock's second level for each screen that has one (JSON object of workspace key to seat id, sanitised by context-seats.ts). */
 export const CONTEXT_SEATS_KEY = "bocal-context-seats-v1";
 
 /** The play-along drill's settings: threshold, auto-advance, tries per phrase, last phrase, octave (JSON, sanitised by call-response.ts). */

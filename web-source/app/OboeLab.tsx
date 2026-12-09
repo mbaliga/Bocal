@@ -51,7 +51,7 @@ export function OboeLab({
   instrumentId?: InstrumentId;
   notation?: NotationSystem;
   saTonic?: number;
-  /** Optional: the camera preset the dock pill holds. Leave both out and the lab keeps its own choice. */
+  /** Optional: a camera preset chosen from outside. Leave both out and the lab keeps its own choice. */
   viewPreset?: InstrumentViewId;
   onViewPresetChange?: (next: InstrumentViewId) => void;
 }) {
