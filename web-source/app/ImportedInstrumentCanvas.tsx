@@ -358,7 +358,9 @@ export function ImportedInstrumentCanvas({
     }
 
     const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    // 1.5x is sharp on a phone and draws ~44% fewer pixels than 2x; the stage is
+    // full-bleed on phones, so every frame is large.
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     renderer.setClearColor(0x000000, 0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -727,21 +729,53 @@ export function ImportedInstrumentCanvas({
     intersectionObserver?.observe(container);
 
     let animationFrame = 0;
+    // The key-glow pulse is a slow (~1.6 s) breath; redrawing the whole scene
+    // for it at 60 fps saturated slower phones and the CI emulator. 15 fps
+    // looks the same. Reduced motion keeps the glow still.
+    const PULSE_FRAME_MS = 66;
+    // The pulse draws the eye to a newly lit key, then the glow holds still, so
+    // an idle Lab stops redrawing (one frame of this scene costs ~200 ms on
+    // software GL).
+    const PULSE_FOR_MS = 4000;
+    let lastPulse = 0;
+    let markerSignature = "";
+    let pulseUntil = 0;
+    let wasPulsing = false;
+    const reduceMotion = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const animate = () => {
       animationFrame = requestAnimationFrame(animate);
-      if (!visible) return;
+      if (!visible || document.hidden) return;
       controls.update();
-      const hasActiveMarker = Array.from(activeMarkerIdsRef.current ?? []).length > 0;
-      if (hasActiveMarker) {
-        const pulse = 1 + Math.sin(performance.now() * 0.004) * 0.08;
+      const activeIds = Array.from(activeMarkerIdsRef.current ?? []);
+      const hasActiveMarker = activeIds.length > 0;
+      const now = performance.now();
+      const signature = activeIds.sort().join("|");
+      if (signature !== markerSignature) {
+        markerSignature = signature;
+        pulseUntil = now + PULSE_FOR_MS;
+        needsRenderRef.current = true;
+      }
+      const pulsing = now < pulseUntil;
+      if (!pulsing && wasPulsing) {
+        // The pulse has ended: settle the glow at its resting size, draw once.
         markerVisuals.forEach((visual, id) => {
-          visual.ring.lookAt(camera.position);
+          if (activeMarkerIdsRef.current?.has(id)) visual.halo.scale.setScalar(0.74);
+        });
+        needsRenderRef.current = true;
+      }
+      wasPulsing = pulsing;
+      if (hasActiveMarker && !reduceMotion && pulsing && now - lastPulse >= PULSE_FRAME_MS) {
+        lastPulse = now;
+        const pulse = 1 + Math.sin(now * 0.004) * 0.08;
+        markerVisuals.forEach((visual, id) => {
           if (activeMarkerIdsRef.current?.has(id)) visual.halo.scale.setScalar(0.74 * pulse);
         });
         needsRenderRef.current = true;
       }
       selectionBox?.update();
       if (!needsRenderRef.current) return;
+      // Rings face the camera on every drawn frame, so they track an orbit drag.
+      if (hasActiveMarker) markerVisuals.forEach((visual) => visual.ring.lookAt(camera.position));
       renderer.render(scene, camera);
       needsRenderRef.current = false;
     };
