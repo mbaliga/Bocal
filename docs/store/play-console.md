@@ -19,7 +19,7 @@
 
 | | |
 |---|---|
-| applicationId | `com.bocal.music` (permanent once published) |
+| applicationId | `com.asoc.bocal` (fixed by the Play Console app; Kotlin namespace stays `com.bocal.music`) |
 | Version | `1.0.0-rc.1` (versionCode `8`), minSdk `26`, targetSdk `37`, compileSdk `37` |
 | Category | **Education** or **Music & Audio**: an owner call. Google's pages give example listings only and no policy consequence for either. Education does not by itself trigger Families or Teacher Approved. |
 | Tags | at most five, picked from Google's tag list in Console (they are not free text); choose ones that fit all 13 instruments, not only saxophone |
@@ -191,7 +191,7 @@ Do not paste "Encrypted in transit: Yes" or "Users can delete data in the app".
 The answer holds only while:
 
 1. The release AAB has no `INTERNET` (and no `AD_ID`). Confirm on the signed bundle.
-2. The `beta` build type never reaches the `com.bocal.music` track.
+2. The `beta` build type never reaches the `com.asoc.bocal` track.
 3. Nothing is ever transmitted: update this answer and the policy together if anything is.
 
 What can leave the device, none of it Bocal transmitting: a credit or source link opens in
