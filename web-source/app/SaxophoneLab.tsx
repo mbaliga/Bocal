@@ -41,6 +41,7 @@ import { INSTRUMENTS, type InstrumentId } from "./instruments";
 import { defaultSaxLook, loadModelLook, saveModelLook, type ModelLook } from "./model-looks";
 import type { NotationSystem } from "./notation";
 import "./styles/model-look.css";
+import "./styles/model-stage.css";
 import {
   SAXOPHONE_FINGERINGS,
   midiToFrequency,
@@ -700,8 +701,8 @@ function SaxFingeringLab({
               <span>{selected.level} register</span>
               {selectedChoice.review === "unverified" && <ReviewBadge />}
             </div>
-            <div className="model-accuracy-label">Bronze study · key glows aligned to the reference mesh</div>
-            <div className="drag-hint"><Rotate3D size={15} /> Drag to orbit</div>
+            <div className="model-accuracy-label">Bronze study · glows sit on the model&apos;s keys</div>
+            <div className="drag-hint"><Rotate3D size={15} /> <span className="drag-hint-fine">Drag to orbit</span><span className="drag-hint-touch">Swipe sideways to turn</span></div>
           </section>
           <ModelLookPanel look={look} onChange={updateLook} instrumentKind="saxophone" />
         </div>

@@ -24,6 +24,7 @@ import { ModelLookPanel } from "./ModelLookPanel";
 import { defaultOboeLook, loadModelLook, saveModelLook, type ModelLook } from "./model-looks";
 import type { NotationSystem } from "./notation";
 import "./styles/model-look.css";
+import "./styles/model-stage.css";
 
 const OBOE_VIEWS: Array<{ id: InstrumentViewId; label: string }> = [
   { id: "front", label: "Front" },
@@ -155,7 +156,7 @@ export function OboeLab({
               <strong>Howarth S20C</strong>
               <span>Uniform bronze study · source geometry preserved</span>
             </div>
-            <div className="drag-hint"><Rotate3D size={15} /> Drag to orbit</div>
+            <div className="drag-hint"><Rotate3D size={15} /> <span className="drag-hint-fine">Drag to orbit</span><span className="drag-hint-touch">Swipe sideways to turn</span></div>
           </section>
           <ModelLookPanel look={look} onChange={updateLook} instrumentKind="oboe" />
         </div>

@@ -374,6 +374,11 @@ export function ImportedInstrumentCanvas({
     controls.enableDamping = true;
     controls.dampingFactor = 0.055;
     controls.enablePan = false;
+    // OrbitControls sets touch-action: none on the canvas, which traps every
+    // swipe that lands on the model. Clear it so the container's CSS decides:
+    // none on desktop and in Focus view, pan-y on touch screens so a vertical
+    // swipe scrolls the page and a sideways swipe still turns the model.
+    renderer.domElement.style.touchAction = "";
     controls.minDistance = 7.1;
     controls.maxDistance = 17;
     controls.target.set(0, 0, 0);

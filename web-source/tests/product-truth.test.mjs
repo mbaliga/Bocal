@@ -64,7 +64,7 @@ test("spatial learning keeps active contacts visible with key-only glow", async 
   const lab = await readFile(new URL("../app/SaxophoneLab.tsx", import.meta.url), "utf8");
   const canvas = await readFile(new URL("../app/ImportedInstrumentCanvas.tsx", import.meta.url), "utf8");
   assert.match(lab, /Key glow/);
-  assert.match(lab, /Bronze study · key glows aligned to the reference mesh/);
+  assert.match(lab, /Bronze study · glows sit on the model&apos;s keys/);
   assert.match(canvas, /\(active \|\| showFingeringGuides\)/);
   assert.match(canvas, /CanvasTexture/);
   assert.match(canvas, /SpriteMaterial/);
