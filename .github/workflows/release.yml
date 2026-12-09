@@ -61,7 +61,12 @@ jobs:
         working-directory: android
         env:
           BOCAL_SKIP_WEB_BUILD: "1"
-        run: ./gradlew lintDebug assembleDebug --console=plain
+        # The instrumented tests are built here, with Gradle, so the emulator
+        # step needs no Gradle and no downloads (both failed mid-run before).
+        run: |
+          ./gradlew lintDebug assembleDebug assembleDebugAndroidTest --console=plain
+          mkdir -p ../emulator-apks
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk ../emulator-apks/
 
       - name: Free memory for the emulator
         # The web build and Gradle leave daemons running on this shared runner;
@@ -85,7 +90,18 @@ jobs:
           profile: pixel_2
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save
-          script: cd android && ./gradlew connectedDebugAndroidTest --console=plain
+          # Same runner as the PR workflow: install the two APKs and run the
+          # connectedDebugAndroidTest suite with adb am instrument.
+          script: BOCAL_EMULATOR_API=35 bash scripts/run-emulator-smoke.sh
+
+      - name: Keep the emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bocal-release-emulator-evidence
+          path: qa/reports/android/
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Check release secrets
         env:

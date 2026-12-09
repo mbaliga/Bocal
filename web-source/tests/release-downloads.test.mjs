@@ -29,7 +29,10 @@ test("the release workflow cannot silently skip its production gates", async () 
   assert.match(workflow, /npm run test:e2e/);
   assert.match(workflow, /npm run test:theme/);
   assert.match(workflow, /Missing release signing secrets/);
-  assert.match(workflow, /connectedDebugAndroidTest/);
+  // The instrumented suite (connectedDebugAndroidTest's tests) is built with
+  // assembleDebugAndroidTest and run on the emulator by run-emulator-smoke.sh.
+  assert.match(workflow, /assembleDebugAndroidTest/);
+  assert.match(workflow, /bash scripts\/run-emulator-smoke\.sh/);
   assert.match(workflow, /\.\/verify-aab\.sh app\/build\/outputs\/bundle\/release\/app-release\.aab/);
 });
 
