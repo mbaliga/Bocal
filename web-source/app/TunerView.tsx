@@ -284,7 +284,17 @@ const CalibrationPicker = memo(function CalibrationPicker({
       >
         <SlidersHorizontal size={13} />
         <span>Calibration</span>
-        <span className="calibration-summary">{hzLabel} Hz · {profile.label === "Equal" ? "Equal temperament (standard)" : profile.label}</span>
+        {/* A phone shows the shorter "Equal temperament" and may wrap to a
+            second line, so the summary never ends in an ellipsis
+            (tuner-clarity.css); the temperament list names it in full. */}
+        <span className="calibration-summary">
+          {hzLabel} Hz · {profile.label === "Equal" ? (
+            <>
+              <span className="calibration-summary-full">Equal temperament (standard)</span>
+              <span className="calibration-summary-short">Equal temperament</span>
+            </>
+          ) : profile.label}
+        </span>
         <ChevronDown size={14} className={open ? "is-open" : ""} />
       </button>
       {open && (
@@ -334,7 +344,7 @@ const CalibrationPicker = memo(function CalibrationPicker({
             >
               {TEMPERAMENT_ORDER.map((id) => (
                 <option key={id} value={id}>
-                  {TEMPERAMENT_PROFILES[id].label}
+                  {id === "equal" ? "Equal temperament (standard)" : TEMPERAMENT_PROFILES[id].label}
                 </option>
               ))}
             </select>
@@ -827,7 +837,7 @@ export const TunerView = memo(function TunerView({
               <span className="scale-center" />
               {reading && <span className="pitch-marker" style={{ left: `${markerPosition}%` }}><i /></span>}
             </div>
-            <div className="direction-row"><span>Flatten ↓</span><strong>{inTune && <Check size={15} />}{centerInstruction}</strong><span>Sharpen ↑</span></div>
+            <div className="direction-row"><span>Flatten ↓</span><strong className={listening ? undefined : "is-idle"}>{inTune && <Check size={15} />}{centerInstruction}</strong><span>Sharpen ↑</span></div>
           </div>
 
           <div className="target-lock-row">

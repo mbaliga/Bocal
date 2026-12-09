@@ -324,7 +324,7 @@ export function ArcDock({
             const Icon = tab.icon;
             return (
               <g key={tab.id} ref={(el) => { iconRefs.current[i] = el; }} className="arc-tab-icon" transform={`translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${a.toFixed(2)})`}>
-                <Icon x={-10.5} y={-10.5} size={21} strokeWidth={1.75} />
+                <Icon x={-11.25} y={-11.25} size={22.5} strokeWidth={1.9} />
               </g>
             );
           })}
@@ -343,7 +343,7 @@ export function ArcDock({
         {tuner && (
           <g className={`arc-fab-art${tuner.listening ? " is-live" : ""}`} transform={`translate(${fabX.toFixed(2)} ${fabY.toFixed(2)}) rotate(${BTN_ANGLE})`}>
             <circle r={BTN_RADIUS} filter="url(#arc-dock-button-shadow)" />
-            <FabIcon x={-10} y={-10} size={20} strokeWidth={1.9} />
+            <FabIcon x={-10} y={-10} size={20} strokeWidth={2.25} />
           </g>
         )}
       </svg>

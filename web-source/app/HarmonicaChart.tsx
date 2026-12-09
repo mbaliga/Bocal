@@ -3,6 +3,7 @@
 import { ChevronLeft, ChevronRight, Lightbulb, Mic, ShieldAlert, ShieldQuestion, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./styles/harmonica.css";
+import "./styles/lab-clarity.css";
 import StaffNote from "./StaffNote";
 import { useSeatSync } from "./context-scroll";
 import { centerNoteInStrip } from "./horizontal-scroll";
@@ -290,8 +291,10 @@ function HarmonicaChartBody({
               </select>
             </label>
           )}
+          {/* Hidden on a phone in portrait, where the dock's Slide out / Slide
+              in segments are the one control (lab-clarity.css). */}
           {isChromatic && (
-            <button className={`harmonica-toggle${slideView ? " is-on" : ""}`} aria-pressed={slideView} onClick={toggleSlide}>
+            <button className={`harmonica-toggle harmonica-slide-toggle${slideView ? " is-on" : ""}`} aria-pressed={slideView} onClick={toggleSlide}>
               Slide in (a semitone up)
             </button>
           )}

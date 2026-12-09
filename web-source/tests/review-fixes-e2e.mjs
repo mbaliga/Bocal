@@ -197,6 +197,21 @@ try {
         assert.doesNotMatch(text, /Waiting for a stable tone|lock threshold|dBFS|Accepted frames/);
         assert.match(text, /Tap Start live tuner/);
         assert.equal(await page.locator(".section-heading .live-badge").count(), 0, "no second Ready badge while off");
+        // The status line says the tuner is off; the caption under the scale
+        // does not say it a second time on a phone.
+        // (The card's visually hidden live region is left out: it is what a
+        // screen reader announces, not something on screen.)
+        const shown = await page.locator(".tuner-card").evaluate((card) => {
+          const live = card.querySelector("[aria-live]");
+          live.style.display = "none";
+          const visible = card.innerText;
+          live.style.display = "";
+          return visible;
+        });
+        const offMentions = shown.match(/tuner (is )?off/gi) ?? [];
+        assert.equal(offMentions.length, 1, `"Tuner off" stated once on the card, found ${JSON.stringify(offMentions)}`);
+        assert.match(await page.locator(".tuner-card .status-label").innerText(), /tuner off/i);
+        assert.match(await page.locator(".direction-row").innerText(), /Flatten[\s\S]*Sharpen/i);
         const geo = await page.evaluate(() => ({
           scale: document.querySelector(".tune-scale").getBoundingClientRect().bottom,
           dock: document.querySelector(".mobile-dock .arc-dock-art").getBoundingClientRect().top,
@@ -223,6 +238,8 @@ try {
         }));
         assert.ok(geo.scale < geo.dock, `meter bottom ${geo.scale} vs dock top ${geo.dock}`);
         assert.ok(geo.note > 0, `note readout still on screen (${geo.note})`);
+        assert.equal(await page.locator(".direction-row strong").isVisible(), true, "the caption under the scale returns while listening");
+        assert.equal(await page.locator(".direction-row strong.is-idle").count(), 0);
       } finally { await context.close(); }
     } finally { await micBrowser.close(); }
   });
@@ -320,6 +337,70 @@ try {
       const afterSwipe = await page.evaluate(() => window.scrollY);
       assert.ok(afterSwipe > before + 50, `a vertical swipe over the model scrolls the page (${before} -> ${afterSwipe})`);
     } finally { await context.close(); }
+  });
+  await check("Tune wide 1280x800: the idle caption and the full calibration summary are unchanged", async () => {
+    const { context, page } = await open({ width: 1280, height: 800 }, { touch: false });
+    try {
+      assert.match(await page.locator(".direction-row strong").innerText(), /tuner is off/i);
+      const summary = await page.locator(".calibration-summary").innerText();
+      assert.match(summary, /440 Hz · Equal temperament \(standard\)/);
+    } finally { await context.close(); }
+  });
+
+  await check("Calibration row: the summary fits on 360-430 px phones without an ellipsis", async () => {
+    for (const viewport of [{ width: 360, height: 740 }, { width: 393, height: 852 }, { width: 412, height: 915 }, { width: 430, height: 932 }]) {
+      const { context, page } = await open(viewport);
+      try {
+        const summary = page.locator(".calibration-summary");
+        await summary.scrollIntoViewIfNeeded();
+        const text = (await summary.innerText()).replace(/\s+/g, " ").trim();
+        assert.equal(text, "440 Hz · Equal temperament", `${viewport.width}px summary`);
+        const fit = await summary.evaluate((el) => {
+          const toggle = el.closest(".calibration-toggle").getBoundingClientRect();
+          const r = el.getBoundingClientRect();
+          return { overflow: el.scrollWidth - el.clientWidth, ellipsis: getComputedStyle(el).textOverflow, inside: r.left >= toggle.left - 0.5 && r.right <= toggle.right + 0.5, lines: Math.round(r.height / parseFloat(getComputedStyle(el).lineHeight)) };
+        });
+        assert.ok(fit.overflow <= 0, `${viewport.width}px: summary overflows by ${fit.overflow}px`);
+        assert.notEqual(fit.ellipsis, "ellipsis", `${viewport.width}px: no ellipsis`);
+        assert.ok(fit.inside, `${viewport.width}px: summary inside its row`);
+        assert.ok(fit.lines <= 2, `${viewport.width}px: at most two lines (${fit.lines})`);
+        // The expanded panel names the temperament in full.
+        await page.locator(".calibration-toggle").click();
+        assert.match(await page.locator("#calibration-temperament option:checked").innerText(), /Equal temperament \(standard\)/);
+      } finally { await context.close(); }
+    }
+  });
+
+  await check("Lab (chromatic harmonica): one Slide control on a phone in portrait, kept in step with the page's own", async () => {
+    const { context, page, errors } = await open({ width: 412, height: 915 }, { instrument: "chromatic-harmonica" });
+    try {
+      await go(page, 2);
+      await page.locator(".harmonica-lab .harmonica-comb").waitFor();
+      const toggle = page.locator(".harmonica-slide-toggle");
+      const seatIn = secondLevel(page).getByRole("button", { name: "Slide in", exact: true });
+      const seatOut = secondLevel(page).getByRole("button", { name: "Slide out", exact: true });
+      assert.equal(await toggle.count(), 1, "the page's toggle is still rendered");
+      assert.equal(await toggle.isVisible(), false, "the page's Slide toggle is hidden where the dock offers Slide out / Slide in");
+      await seatIn.click();
+      assert.equal(await seatIn.getAttribute("aria-pressed"), "true");
+      await page.waitForFunction(() => document.querySelector(".harmonica-slide-toggle")?.getAttribute("aria-pressed") === "true");
+      // The hidden toggle still drives the dock (keyboard shortcuts, landscape turn).
+      await toggle.evaluate((el) => el.click());
+      await page.waitForFunction(() => document.querySelector('.mobile-dock .arc-seg button[aria-label="Slide out"]')?.getAttribute("aria-pressed") === "true");
+      assert.equal(await seatOut.getAttribute("aria-pressed"), "true");
+      assert.deepEqual(errors, []);
+    } finally { await context.close(); }
+    for (const viewport of [{ width: 915, height: 412 }, { width: 1280, height: 800 }]) {
+      const wide = await open(viewport, { instrument: "chromatic-harmonica", touch: viewport.width < 1000 });
+      try {
+        await go(wide.page, 2);
+        await wide.page.locator(".harmonica-lab .harmonica-comb").waitFor();
+        const toggle = wide.page.locator(".harmonica-slide-toggle");
+        assert.equal(await toggle.isVisible(), true, `${viewport.width}x${viewport.height}: the page keeps its own Slide toggle`);
+        await toggle.click();
+        assert.equal(await toggle.getAttribute("aria-pressed"), "true");
+      } finally { await wide.context.close(); }
+    }
   });
 } finally {
   await browser.close();

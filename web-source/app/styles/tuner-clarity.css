@@ -31,3 +31,28 @@ details.lock-policy summary {
 }
 details.lock-policy summary::-webkit-details-marker { display: none; }
 details.lock-policy p { margin: 4px 0 0; font-size: 0.75rem; line-height: 1.45; color: var(--muted); }
+
+/* Calibration summary. Wider screens show "Equal temperament (standard)" on
+   one line. On a phone the shorter "Equal temperament" is shown and the
+   summary may take a second line, so it is never cut off with an ellipsis
+   (it read "440 Hz · Equal temperament (sta…" at 412 px). */
+.calibration-summary-short { display: none; }
+@media (max-width: 680px) {
+  .calibration-summary-full { display: none; }
+  .calibration-summary-short { display: inline; }
+  .calibration-toggle .calibration-summary {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.3;
+  }
+}
+
+/* Phone portrait: while the tuner is off, the status line at the top of the
+   card already reads "Tuner off", so the caption under the scale does not say
+   it again; only the Flatten / Sharpen labels stay. The space is kept so
+   those labels do not move when the tuner starts. */
+@media (max-width: 680px) and (orientation: portrait),
+       (max-width: 680px) and (min-height: 521px) {
+  .tune-scale .direction-row strong.is-idle { visibility: hidden; }
+}

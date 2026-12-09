@@ -233,8 +233,12 @@ async function walkHarmonica(page,theme,instrument,results){
   await record('harmonica/chart','.harmonica-lab');
   const advanced=page.locator('.harmonica-toggle').filter({hasText:'Overblows'});
   if(await advanced.count()){await advanced.click();await record('harmonica/advanced','.harmonica-lab');}
-  const slide=page.locator('.harmonica-toggle').filter({hasText:'Slide in'});
-  if(await slide.count()){await slide.click();await record('harmonica/slide-in','.harmonica-lab');}
+  // Slide in: the page's own toggle where it is shown, otherwise (phone
+  // portrait, lab-clarity.css) the dock's Slide in segment, the one control there.
+  const slide=page.locator('.harmonica-slide-toggle');
+  const slideSeat=page.locator('.mobile-dock .arc-seg button[aria-label="Slide in"]');
+  if(await slide.isVisible()){await slide.click();await record('harmonica/slide-in','.harmonica-lab');}
+  else if(await slideSeat.count()){await slideSeat.click();await page.waitForTimeout(200);await record('harmonica/slide-in','.harmonica-lab');}
   await page.locator('.harmonica-comb .hc-cell').nth(3).click();await record('harmonica/selected','.harmonica-lab');
   await page.getByRole('button',{name:'Choose instrument',exact:true}).click();
   await page.waitForTimeout(200);

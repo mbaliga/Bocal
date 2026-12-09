@@ -14,3 +14,5 @@ Bocal's use of it (decided with the owner, December 2026):
 - Phone portrait only; landscape phones and wide screens keep the side bar.
 - Second level only where it switches two real modes: Tune for transposing instruments (Written / Concert), the saxophone Lab (Learn / Challenge), the chromatic harmonica Lab (Slide out / Slide in). Elsewhere the dock is the tab bar alone.
 - One floating button: the live tuner's start / stop, on the Tune workspace. The tuner card's own start button is removed so there is a single control.
+- Where the dock's second level offers a mode, the page's own switch for the same mode is hidden in phone portrait (the saxophone Lab's Learn / Challenge, the chromatic harmonica Lab's Slide in toggle); it stays on wider screens and in phone landscape, and both stay in sync.
+- Icons: tab icons about 22.5 px with stroke 1.9, the floating button's icon stroke 2.25, to match the prototype's visual weight.
