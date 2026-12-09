@@ -324,7 +324,7 @@ function HarmonicaChartBody({
           <button className="note-arrow" aria-label="Next note" onClick={() => stepNote(1)}><ChevronRight size={18} /></button>
         </div>
 
-        <div className="chart-workspace" id="ctx-lab-workspace">
+        <div className="chart-workspace">
           <div className="chart-stage harmonica-stage">
             <div className="harmonica-comb" style={{ gridTemplateColumns: `64px ${columns}` }} role="group" aria-label={`${instrument.name} hole chart${chart.keyId ? `, key of ${keyLabel}` : ""}`}>
               <span className="hc-corner" aria-hidden="true">Hole</span>

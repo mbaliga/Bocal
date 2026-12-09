@@ -397,7 +397,11 @@ export function ArcDock({
                 } as CSSProperties}
                 onClick={() => onSelectTab(index)}
               >
-                <Icon size={19} />{active && <span>{tab.label}</span>}
+                {/* Phone portrait draws the icons in the SVG and hides this
+                    content (icons only, by the owner's decision). Phone
+                    landscape names only the active tab; the tablet side dock
+                    names every tab (dock-clarity.css). */}
+                <Icon size={19} /><span className={active ? undefined : "arc-label"} aria-hidden="true">{tab.label}</span>
               </button>
             );
           })}

@@ -140,7 +140,9 @@ try {
       await page.getByRole("heading", { name: "See exactly which keys to press." }).waitFor();
       await seat("Challenge").click();
       await page.getByText("Build this fingering").first().waitFor();
-      await page.locator(".lab-mode-switch button.is-active", { hasText: "Challenge" }).waitFor();
+      // The in-page switch is hidden on phones (lab-clarity.css), where the
+      // dock is the one Learn / Challenge control; it still follows the dock.
+      await page.locator(".lab-mode-switch button.is-active", { hasText: "Challenge" }).waitFor({ state: "attached" });
       await page.reload();
       await page.locator(".app-shell").waitFor();
       await go(page, 2);

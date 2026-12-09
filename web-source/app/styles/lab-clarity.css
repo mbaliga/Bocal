@@ -1,9 +1,9 @@
 /* Lab (review fixes). The 3D stage and its frame are styled elsewhere; this
    file only touches the controls around it. */
 
-/* On a phone in portrait the dock pill already offers Learn / Challenge, so
+/* On a phone in portrait the dock's second level offers Learn / Challenge, so
    the second, identical switch at the top of the page is hidden. In short
-   landscape the pill is not shown, so the page keeps its own switch. */
+   landscape that level is not shown, so the page keeps its own switch. */
 @media (max-width: 680px) and (orientation: portrait),
        (max-width: 680px) and (min-height: 521px) {
   .sax-lab-view .lab-mode-controls .lab-mode-switch { display: none; }

@@ -49,8 +49,8 @@ const go = async (page, digit) => {
   await page.waitForFunction((s) => document.querySelector(s)?.getAttribute("aria-current") === "page", `.mobile-nav button[aria-keyshortcuts="${digit}"]`);
   await page.waitForTimeout(250);
 };
-const pill = (page) => page.getByRole("group", { name: "Workspace view" });
-const pressedSeat = (page) => page.evaluate(() => [...document.querySelectorAll(".dock-pill button")].find((b) => b.getAttribute("aria-pressed") === "true")?.textContent.trim() ?? null);
+// The phone portrait arc dock's second level (ArcDock.tsx).
+const secondLevel = (page) => page.locator(".mobile-dock .arc-seg");
 
 try {
   await check("tablet 820x1180: no unstyled upper dock layer at the end of the page", async () => {
@@ -60,7 +60,7 @@ try {
         for (const digit of [1, 2, 3, 4, 5]) {
           await page.locator(`.mobile-nav button[aria-keyshortcuts="${digit}"]`).click();
           await page.waitForTimeout(250);
-          const leftovers = await page.evaluate(() => [".dock-top", ".dock-pill", ".dock-side-button", ".pill-track"].flatMap((selector) =>
+          const leftovers = await page.evaluate(() => [".dock-top", ".dock-pill", ".dock-side-button", ".pill-track", ".arc-dock-art", ".arc-seg", ".arc-fab"].flatMap((selector) =>
             [...document.querySelectorAll(selector)].filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; }).map(() => selector)));
           assert.deepEqual(leftovers, [], `${theme} ws${digit}: visible dock leftovers`);
         }
@@ -91,58 +91,46 @@ try {
     }
   });
 
-  await check("scroll-only seats are not stored, Pulse reopens at its top, and the pressed seat follows the scroll", async () => {
+  await check("Pulse has no second level, stores nothing and reopens at its top", async () => {
     const { context, page } = await open({ width: 412, height: 910 });
     try {
       await go(page, 3);
-      await pill(page).getByRole("button", { name: "Sequences", exact: true }).click();
-      await page.waitForFunction(() => window.scrollY > 500);
-      await page.waitForTimeout(1200);
-      assert.equal(await pressedSeat(page), "Sequences");
-      await page.evaluate(() => window.scrollTo(0, 0));
-      await page.waitForTimeout(400);
-      assert.equal(await pressedSeat(page), "Metronome", "back at the top, the pill follows the page");
+      assert.equal(await secondLevel(page).count(), 0, "Pulse has the tab bar alone");
       await page.evaluate(() => window.scrollTo(0, 2000));
+      await page.waitForTimeout(200);
       await go(page, 1);
       await go(page, 3);
       assert.equal(await page.evaluate(() => window.scrollY), 0, "Pulse reopens at the top");
       const h1 = await page.locator("h1").first().boundingBox();
       assert.ok(h1 && h1.y >= 0 && h1.y < 400, `h1 visible (${JSON.stringify(h1)})`);
-      assert.equal(await pressedSeat(page), "Metronome");
       const stored = await page.evaluate(() => localStorage.getItem("bocal-context-seats-v1"));
       assert.ok(!stored || !/pulse/.test(stored), `no Pulse seat stored (${stored})`);
     } finally { await context.close(); }
   });
 
-  await check("pill seats never overlap: each seat's centre and inner edges hit that seat", async () => {
+  await check("second-level segments never overlap: each segment's centre hits that segment", async () => {
     for (const width of [412, 360]) {
       const { context, page } = await open({ width, height: 900 });
       try {
-        for (const digit of [1, 2, 3, 4, 5]) {
+        // Tune (alto: Written / Concert) and the sax Lab (Learn / Challenge).
+        for (const digit of [1, 2]) {
           await go(page, digit);
-          const result = await page.evaluate(() => {
-            const seats = [...document.querySelectorAll(".dock-pill button")];
-            const misses = [];
-            seats.forEach((seat, index) => {
+          const misses = await page.evaluate(() => {
+            const seats = [...document.querySelectorAll(".mobile-dock .arc-seg button")];
+            if (seats.length !== 2) return [`${seats.length} segments`];
+            return seats.flatMap((seat) => {
               const r = seat.getBoundingClientRect();
-              const y = r.top + r.height / 2;
-              const xs = index === 0 ? [r.left + r.width / 2, r.right - 3] : [r.left + 3, r.left + r.width / 2];
-              for (const x of xs) {
-                const hit = document.elementFromPoint(x, y)?.closest(".dock-pill button");
-                if (hit !== seat) misses.push(`${seat.textContent} at ${Math.round(x)} hit ${hit?.textContent ?? "nothing"}`);
-              }
+              const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest(".arc-seg button");
+              return hit === seat ? [] : [`${seat.getAttribute("aria-label")} hit ${hit?.getAttribute("aria-label") ?? "nothing"}`];
             });
-            const [a, b] = seats.map((s) => s.getBoundingClientRect());
-            return { misses, gap: b.left - a.right };
           });
-          assert.deepEqual(result.misses, [], `${width} ws${digit}`);
-          assert.ok(result.gap >= 0, `${width} ws${digit}: seats overlap by ${-result.gap}px`);
+          assert.deepEqual(misses, [], `${width} ws${digit}`);
         }
       } finally { await context.close(); }
     }
   });
 
-  await check("Analyze: four tabs fit, the pill names the view on screen, and the tabs expose their state", async () => {
+  await check("Analyze: four tabs fit, the dock has no second level, and the tabs expose their state", async () => {
     for (const width of [412, 360]) {
       const { context, page } = await open({ width, height: 900 });
       try {
@@ -159,7 +147,7 @@ try {
         }
         await page.locator(".analysis-tabs button", { hasText: "Spectrogram" }).click();
         assert.equal(await page.locator(".analysis-tabs button", { hasText: "Spectrogram" }).getAttribute("aria-pressed"), "true");
-        assert.equal(await pressedSeat(page), "Spectrogram");
+        assert.equal(await secondLevel(page).count(), 0, `${width}: Analyze has the tab bar alone`);
         await page.locator(".analysis-tabs button", { hasText: "Spectrogram" }).focus();
         assert.equal(await page.evaluate(() => document.querySelector(".analysis-card").scrollLeft), 0, `${width}: focusing a tab does not shift the card`);
         assert.ok(!(await page.locator(".analysis-card").innerText()).includes("Peak bin"));
@@ -211,7 +199,7 @@ try {
         assert.equal(await page.locator(".section-heading .live-badge").count(), 0, "no second Ready badge while off");
         const geo = await page.evaluate(() => ({
           scale: document.querySelector(".tune-scale").getBoundingClientRect().bottom,
-          dock: document.querySelector(".mobile-dock .dock-top").getBoundingClientRect().top,
+          dock: document.querySelector(".mobile-dock .arc-dock-art").getBoundingClientRect().top,
         }));
         assert.ok(geo.scale < geo.dock, `meter bottom ${geo.scale} vs dock top ${geo.dock}`);
       } finally { await context.close(); }
@@ -224,13 +212,14 @@ try {
       const { context, page } = await open({ width: 360, height: 740 }, { targetBrowser: micBrowser });
       try {
         await context.grantPermissions(["microphone"]);
-        await page.locator(".listen-button-top").click();
-        await page.waitForFunction(() => document.querySelector(".listen-button-main")?.textContent.includes("Stop"), null, { timeout: 15000 });
+        // On a phone the dock's floating button is the one start control.
+        await page.getByRole("button", { name: "Start live tuner", exact: true }).click();
+        await page.getByRole("button", { name: "Stop listening", exact: true }).waitFor({ timeout: 15000 });
         await page.waitForTimeout(600);
         const geo = await page.evaluate(() => ({
           scale: document.querySelector(".tune-scale").getBoundingClientRect().bottom,
           note: document.querySelector(".note-readout").getBoundingClientRect().top,
-          dock: document.querySelector(".mobile-dock .dock-top").getBoundingClientRect().top,
+          dock: document.querySelector(".mobile-dock .arc-dock-art").getBoundingClientRect().top,
         }));
         assert.ok(geo.scale < geo.dock, `meter bottom ${geo.scale} vs dock top ${geo.dock}`);
         assert.ok(geo.note > 0, `note readout still on screen (${geo.note})`);
@@ -263,14 +252,20 @@ try {
     }
   });
 
-  await check("Arc: every destination is named, and the Lab icon follows the instrument", async () => {
+  await check("Arc: every destination has a name (icons only), and the Lab icon follows the instrument", async () => {
     for (const instrument of ["alto-sax", "guitar", "vocal"]) {
       const { context, page } = await open({ width: 412, height: 910 }, { instrument });
       try {
-        const labels = await page.locator(".mobile-nav button").evaluateAll((buttons) => buttons.map((b) => b.innerText.trim()));
-        assert.deepEqual(labels, ["Tune", "Lab", "Pulse", "Analyze", "Practice"], instrument);
-        const labIcon = await page.locator('.mobile-nav button[aria-keyshortcuts="2"] svg').getAttribute("class");
+        // The portrait dock is icons only (owner's decision); each tab keeps
+        // its accessible name.
+        const names = await page.locator(".mobile-nav button").evaluateAll((buttons) => buttons.map((b) => b.getAttribute("aria-label")));
+        assert.deepEqual(names, ["Tune", "Lab", "Pulse", "Analyze", "Practice"], instrument);
+        const icons = await page.locator(".arc-dock-art .arc-tab-icon svg").evaluateAll((svgs) => svgs.map((svg) => svg.getAttribute("class")));
         const expected = { "alto-sax": /lucide-wind/, guitar: /lucide-guitar/, vocal: /lucide-mic/ }[instrument];
+        assert.match(icons[1], expected, `${instrument}: drawn Lab icon ${icons[1]}`);
+        assert.match(icons[2], /lucide-timer/, `${instrument}: Pulse icon ${icons[2]}`);
+        assert.match(icons[3], /lucide-audio-waveform/, `${instrument}: Analyze icon ${icons[3]}`);
+        const labIcon = await page.locator('.mobile-nav button[aria-keyshortcuts="2"] svg').getAttribute("class");
         assert.match(labIcon, expected, `${instrument}: ${labIcon}`);
       } finally { await context.close(); }
     }
@@ -304,7 +299,7 @@ try {
       await page.locator(".sax-lab-view .note-browser").first().getByRole("button", { name: "Next note" }).click();
       const after = await settle();
       assert.equal(after.inside, true, `selection after Next (${after.label}) visible`);
-      assert.equal(await page.locator(".lab-mode-switch").isVisible(), false, "the in-page switch is hidden where the pill offers the same choice");
+      assert.equal(await page.locator(".lab-mode-switch").isVisible(), false, "the in-page switch is hidden where the dock's second level offers the same choice");
       assert.equal(await page.locator(".back-link").first().innerText(), "Go to Tune");
       const canvas = page.locator(".imported-instrument-canvas canvas").first();
       await canvas.waitFor({ timeout: 20000 });

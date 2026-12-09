@@ -629,8 +629,10 @@ export const TunerView = memo(function TunerView({
       const scale = scaleRef.current?.getBoundingClientRect();
       const readout = readoutRef.current?.getBoundingClientRect();
       if (!scale || !readout) return;
-      const dockTop = document.querySelector(".mobile-dock .dock-top");
-      const dockRect = dockTop && getComputedStyle(dockTop).display !== "none" ? dockTop.getBoundingClientRect() : null;
+      // The portrait arc dock's drawing (display: none in landscape and on
+      // wide screens, where nothing covers the bottom of the page).
+      const dockArt = document.querySelector(".mobile-dock .arc-dock-art");
+      const dockRect = dockArt && getComputedStyle(dockArt).display !== "none" ? dockArt.getBoundingClientRect() : null;
       const floor = dockRect && dockRect.height > 0 ? dockRect.top - 8 : window.innerHeight - 8;
       const overflow = scale.bottom - floor;
       if (overflow <= 0) return;
