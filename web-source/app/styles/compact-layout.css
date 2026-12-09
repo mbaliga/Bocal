@@ -35,7 +35,7 @@
   .app-shell.nav-left .main-stage { padding-left: calc(25dvh + 12px); padding-right: 0; }
   .app-shell.nav-right .main-stage { padding-right: calc(25dvh + 12px); padding-left: 0; }
   .app-shell .mobile-dock {
-    width: max(240px, calc(100dvh - 32px)); max-width: none;
+    width: calc(100dvh - 32px); max-width: none;
     top: 50%; bottom: auto; margin: 0;
   }
   .app-shell.nav-left .mobile-dock {
@@ -68,7 +68,7 @@
    to normal-flow children: Lab otherwise covers Tune's centre hit target.
    Preserve the existing curved side shell and selected edge; allocate five
    independent rows. The horizontal SVG belongs only to the rotated/portrait bar. */
-@media (min-width: 681px) and (min-height: 521px) {
+@media (min-width: 681px) and (min-height: 521px), (min-width: 681px) and (max-height: 0px) {
   .app-shell .mobile-nav.is-arc > .arc-inner {
     position: absolute; inset: 12px 0;
     display: grid; grid-template-columns: 1fr;
