@@ -95,8 +95,11 @@ try {
       assert.ok(m.stage.height >= height * 0.65 && m.stage.height <= height * 0.8, `${label}: stage height ${m.stage.height} is not about 70% of ${height}`);
       // Renderer size equals the element size.
       assert.ok(Math.abs(m.canvas.css.width - m.stage.width) <= 1 && Math.abs(m.canvas.css.height - m.stage.height) <= 1, `${label}: canvas ${JSON.stringify(m.canvas.css)} does not fill the stage`);
-      assert.equal(m.canvas.buffer[0], Math.round(m.canvas.css.width * m.canvas.dpr), `${label}: drawing buffer width`);
-      assert.equal(m.canvas.buffer[1], Math.round(m.canvas.css.height * m.canvas.dpr), `${label}: drawing buffer height`);
+      // The renderer draws at the device pixel ratio capped at 1.5x
+      // (ImportedInstrumentCanvas: an idle full-bleed Lab must stay cheap).
+      const ratio = Math.min(m.canvas.dpr, 1.5);
+      assert.equal(m.canvas.buffer[0], Math.round(m.canvas.css.width * ratio), `${label}: drawing buffer width`);
+      assert.equal(m.canvas.buffer[1], Math.round(m.canvas.css.height * ratio), `${label}: drawing buffer height`);
       // Overlays inside the stage, apart from each other.
       assert.ok(m.overlays.length >= 2, `${label}: overlays missing`);
       for (const o of m.overlays) {
