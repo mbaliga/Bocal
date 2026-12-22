@@ -75,6 +75,14 @@ async function quit(page) {
   await wait(1000);
 }
 
+// A pointer press where a person would press. Ubuntu Touch zooms the page to the
+// phone's scale, and this protocol counts in unzoomed pixels.
+async function press(page, text) {
+  const spot = await page.run(`__check.spot(${JSON.stringify(text)})`);
+  const scale = platform === "touch" ? await page.run("devicePixelRatio") : 1;
+  await page.tap({ x: spot.x * scale, y: spot.y * scale });
+}
+
 const results = {};
 const failures = [];
 async function step(name, run) {
@@ -106,7 +114,7 @@ await step("engine", async () => {
 });
 
 await step("tuner", async () => {
-  await page.tap(await page.run('__check.spot("Start live tuner")'));
+  await press(page, "Start live tuner");
   if (platform !== "touch") {
     // No system question on these two, so Bocal asks, on this first tap only.
     await wait(1500);
@@ -286,7 +294,7 @@ await step("restart", async () => {
   await shot("8-after-restart");
   // Allowed once is allowed: no question this time.
   await page.run("__check.go(1)");
-  await page.tap(await page.run('__check.spot("Start live tuner")'));
+  await press(page, "Start live tuner");
   const heard = await page.run("__check.tuner(1500)");
   await shot("9-light");
   assert.ok(Math.abs(heard.middle - expected) < 0.6);

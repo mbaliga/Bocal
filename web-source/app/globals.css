@@ -47,6 +47,9 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
 button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
 
+/* A place for focus to land after a dialog closes, not a control: engines before
+   Chromium 90 would draw a ring around the whole page. */
+.main-stage:focus { outline: none; }
 .app-shell { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: 228px 1fr; background: var(--black); }
 .side-rail { position: sticky; top: 0; height: 100vh; height: 100dvh; overflow: hidden; border-right: 1px solid var(--line-soft); padding: 28px 18px 22px; display: flex; flex-direction: column; background: radial-gradient(circle at 118% 48%, rgba(8,254,213,.055), transparent 40%), #09090a; z-index: 20; }
 .side-rail::after { content: ""; position: absolute; z-index: -1; width: 270px; height: 76%; right: -211px; top: 12%; border: 1px solid rgba(142,123,255,.15); border-radius: 50%; box-shadow: 0 0 70px rgba(8,254,213,.035); pointer-events: none; }

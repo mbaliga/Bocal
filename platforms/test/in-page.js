@@ -107,7 +107,7 @@ window.__check = (() => {
         const { data } = context.getImageData(0, 0, 160, 160);
         const seen = new Set();
         for (let i = 0; i < data.length; i += 4) if (data[i + 3]) seen.add(`${data[i] >> 4},${data[i + 1] >> 4},${data[i + 2] >> 4}`);
-        return seen.size > 12 && seen.size;
+        return seen.size > 60 && seen.size; // the empty stage has about 20
       }, "the saxophone to be drawn", 40000);
     },
     /** The app can reach its own files and nothing else. */
