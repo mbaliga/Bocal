@@ -22,4 +22,4 @@ node "$here/tone.mjs" "$work/tone.wav" "$TONE_HZ" 120
 sleep 2
 # No graphics card on a build server: let the engine draw 3D in software.
 export QTWEBENGINE_CHROMIUM_FLAGS="--ignore-gpu-blocklist"
-node "$here/drive.mjs" "$kind" "$TONE_HZ" "$here/../../qa/reports/platforms" "$app"
+timeout --kill-after=10 720 node "$here/drive.mjs" "$kind" "$TONE_HZ" "$here/../../qa/reports/platforms" "$app"

@@ -15,6 +15,7 @@ export async function attach(port, matches, ms = 60000) {
     if (Date.now() > end) throw new Error(`no page to test on port ${port} after ${ms} ms`);
     await wait(250);
   }
+  console.log(`found ${target.url}`);
   // The address the list gives may name another host or drop the port.
   const socket = new WebSocket(`ws://127.0.0.1:${port}${new URL(target.webSocketDebuggerUrl).pathname}`);
   await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = () => reject(new Error("the test port refused the connection")); });
@@ -34,7 +35,8 @@ export async function attach(port, matches, ms = 60000) {
   socket.onclose = () => { for (const { reject } of calls.values()) reject(new Error("the app closed the test connection")); };
   const send = (method, params = {}) => new Promise((resolve, reject) => {
     next += 1;
-    calls.set(next, { resolve, reject });
+    const late = setTimeout(() => reject(new Error(`the app gave no answer to ${method} in 90 s`)), 90000);
+    calls.set(next, { resolve: (value) => { clearTimeout(late); resolve(value); }, reject: (error) => { clearTimeout(late); reject(error); } });
     socket.send(JSON.stringify({ id: next, method, params }));
   });
   await send("Runtime.enable");

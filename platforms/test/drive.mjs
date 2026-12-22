@@ -91,6 +91,7 @@ async function step(name, run) {
 }
 
 let page = await start();
+console.log("the app is up");
 const shot = async (name) => writeFileSync(path.join(shots, `${name}.png`), await page.picture());
 
 await step("engine", async () => {
