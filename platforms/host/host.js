@@ -93,6 +93,15 @@
   document.addEventListener("click", followLink, true);
   document.addEventListener("auxclick", followLink, true);
 
+  // Recordings on iPhone and iPad are .m4a, which Files, Music and Mail can
+  // play. Newer systems also offer WebM, which none of them open.
+  if (apple && window.MediaRecorder) {
+    var canRecord = window.MediaRecorder.isTypeSupported.bind(window.MediaRecorder);
+    window.MediaRecorder.isTypeSupported = function (type) {
+      return !/webm/i.test(type) && canRecord(type);
+    };
+  }
+
   // One way to save on every shell: the bridge. (Without canShare the page
   // does not try the web share sheet, which works in some of these engines
   // and fails without a word in others.)

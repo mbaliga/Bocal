@@ -142,6 +142,13 @@ test("apple: a refused microphone goes back to playback and passes the error on"
   assert.equal(audioSession.type, "playback");
 });
 
+test("apple: recordings are made in a format its other apps can play", () => {
+  class MediaRecorder { static isTypeSupported(type) { return this === MediaRecorder && /webm|mp4/.test(type); } }
+  const { window } = shell("apple", { window: { MediaRecorder } });
+  assert.deepEqual(["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].map((type) => window.MediaRecorder.isTypeSupported(type)), [false, false, true]);
+  assert.equal(shell("windows", { window: { MediaRecorder } }).window.MediaRecorder.isTypeSupported("audio/webm"), true);
+});
+
 test("apple: a phone call stops playing and listening", () => {
   class AudioContext { state = "running"; addEventListener(_type, call) { this.changed = call; } }
   const { window } = shell("apple", { window: { AudioContext } });

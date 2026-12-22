@@ -14,8 +14,7 @@ enum SelfCheck {
 
     static func prepare(_ configuration: WKWebViewConfiguration) {
         guard environment["BOCAL_CHECK"] != nil else { return }
-        // Simulators on a build server have no microphone. WebKit's own stand-in
-        // plays a steady 150 Hz hum, a tone the tuner can be held to.
+        // Simulators on a build server have no microphone; WebKit has a stand-in.
         for (key, value) in ["mockCaptureDevicesEnabled": true, "mockCaptureDevicesPromptEnabled": false] {
             if configuration.preferences.responds(to: NSSelectorFromString("_set\(key.prefix(1).uppercased())\(key.dropFirst()):")) {
                 configuration.preferences.setValue(value, forKey: key)
@@ -55,17 +54,26 @@ enum SelfCheck {
             _ = try await call(web, "__check.skipGuide()")
             return facts
         }
-        await step("tuner") {
+        await step("microphone") {
             _ = try await call(web, "__check.press('Start live tuner')")
-            let heard = try await call(web, "__check.tuner()")
-            try await picture("2-tuner")
+            // WebKit's stand-in plays beeps over a hum, so: a note shows, whichever it is.
+            let heard = try await call(web, "__check.tuner(1000)")
             try expect(UIApplication.shared.isIdleTimerDisabled, "the screen stays on")
             try expect(heard["session"] as? String == "play-and-record", "session \(heard["session"] ?? "nothing")")
-            let middle = heard["middle"] as? Double ?? 0
-            try expect(abs(middle - 150) < 1, "150 Hz is read as \(heard)")
             let after = try await call(web, "__check.stopTuner()")
             try expect(after["value"] as? String == "playback", "session after: \(after)")
             try expect(!UIApplication.shared.isIdleTimerDisabled, "the screen may sleep again")
+            return heard
+        }
+        await step("tuner") {
+            _ = try await call(web, "(__check.toneAsMicrophone(442.5), true)")
+            _ = try await call(web, "__check.press('Start live tuner')")
+            let heard = try await call(web, "__check.tuner()")
+            try await picture("2-tuner")
+            let low = heard["low"] as? Double ?? 0, high = heard["high"] as? Double ?? 0
+            try expect(abs(low - 442.5) < 0.6 && abs(high - 442.5) < 0.6, "442.5 Hz is read as \(heard)")
+            try expect((heard["shown"] as? Int ?? 0) * 20 >= (heard["readings"] as? Int ?? 99) * 19, "the note stays up: \(heard)")
+            _ = try await call(web, "__check.stopTuner()")
             return heard
         }
         await step("a call stops the metronome") {
@@ -96,6 +104,7 @@ enum SelfCheck {
                     if digit == 2 { last["colours"] = try await call(web, "__check.model()")["value"] }
                     let layout = try await call(web, "__check.layout()")
                     try await picture("4-\(name)-\(digit)")
+                    try expect(layout["bar"] as? Int ?? 999 < 100, "the top bar takes one row: \(layout)")
                     try expect(layout["tooWide"] as? Int ?? 99 <= 1, "workspace \(digit): \(layout)")
                     try expect((layout["covered"] as? [String])?.isEmpty == true, "covered in workspace \(digit): \(layout["covered"] ?? "nothing")")
                     let wide = (layout["width"] as? Int ?? 0) > (layout["height"] as? Int ?? 0)
@@ -114,8 +123,10 @@ enum SelfCheck {
             return answer
         }
         await step("a take is recorded") {
+            _ = try await call(web, "(__check.toneAsMicrophone(442.5), true)")
             let take = try await call(web, "__check.take()")
             try await picture("5-take")
+            try expect(abs((take["hz"] as? Double ?? 0) - 442.5) < 1.5 && (take["type"] as? String ?? "").contains("mp4"), "\(take)")
             try expect(take["seconds"] as? Double ?? 0 > 2 && take["peak"] as? Double ?? 0 > 0.01, "\(take)")
             return take
         }

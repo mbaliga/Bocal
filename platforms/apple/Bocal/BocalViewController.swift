@@ -58,6 +58,11 @@ final class BocalViewController: UIViewController {
         HistoryCopy.keepOutOfBackups()
     }
 
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        paint()
+    }
+
     /// The content policy already refuses other sites. This refuses them in the engine too.
     private func blockTheNetwork(then done: @escaping () -> Void) {
         let rules = ["^https?://", "^wss?://", "^ftp://"].map { #"{"trigger":{"url-filter":"\#($0)"},"action":{"type":"block"}}"# }
@@ -74,7 +79,8 @@ final class BocalViewController: UIViewController {
         web.backgroundColor = colour
         web.scrollView.backgroundColor = colour
         web.underPageBackgroundColor = colour
-        overrideUserInterfaceStyle = isLight ? .light : .dark
+        // On the window, so the share sheet and alerts match too.
+        view.window?.overrideUserInterfaceStyle = isLight ? .light : .dark
         setNeedsStatusBarAppearanceUpdate()
     }
 

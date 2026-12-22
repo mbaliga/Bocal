@@ -80,6 +80,28 @@ window.__check = (() => {
         level: document.querySelector('[aria-label="Input level"]')?.getAttribute("aria-valuetext"), session: navigator.audioSession?.type ?? null,
       };
     },
+    /** Hands the page a steady tone as its microphone, once, for shells whose
+     *  stand-in microphone plays no single note. */
+    toneAsMicrophone(pitch) {
+      const context = new AudioContext();
+      const out = context.createMediaStreamDestination();
+      for (const [times, volume] of [[1, 0.27], [2, 0.11], [3, 0.055]]) {
+        const tone = context.createOscillator();
+        const gain = context.createGain();
+        tone.frequency.value = pitch * times;
+        gain.gain.value = volume;
+        tone.connect(gain).connect(out);
+        tone.start();
+      }
+      const original = navigator.mediaDevices.getUserMedia;
+      navigator.mediaDevices.getUserMedia = async (constraints) => {
+        const real = await original(constraints); // permission and sound session as usual
+        real.getTracks().forEach((track) => track.stop());
+        navigator.mediaDevices.getUserMedia = original;
+        await context.resume();
+        return out.stream;
+      };
+    },
     async stopTuner() {
       await press("Stop listening");
       await until(() => button("Start live tuner"), "the tuner to stop");
@@ -91,6 +113,7 @@ window.__check = (() => {
       const main = document.querySelector("#bocal-main").getBoundingClientRect();
       return {
         width: innerWidth, height: innerHeight, used: Math.round(100 * main.width / innerWidth),
+        bar: Math.round(document.querySelector(".top-bar").getBoundingClientRect().height),
         tooWide: document.documentElement.scrollWidth - document.documentElement.clientWidth, workspaces: nav().length,
         // Buttons a neighbour is drawn over: nothing there can be pressed.
         covered: [...document.querySelectorAll("#bocal-main button")].filter((item) => {
@@ -159,7 +182,9 @@ window.__check = (() => {
         peak = Math.max(peak, Math.abs(samples[i]));
         if (samples[i - 1] < 0 && samples[i] >= 0) { crossings += 1; last = i; if (!first) first = i; }
       }
-      return { bytes: bytes.byteLength, seconds: Number(sound.duration.toFixed(2)), hz: Number(((crossings - 1) * sound.sampleRate / (last - first)).toFixed(1)), peak: Number(peak.toFixed(3)) };
+      const kind = new Uint8Array(bytes, 0, 12);
+      const type = kind[0] === 0x1a ? "webm" : String.fromCharCode(...kind.slice(4, 8)) === "ftyp" ? "mp4" : "unknown";
+      return { type, bytes: bytes.byteLength, seconds: Number(sound.duration.toFixed(2)), hz: Number(((crossings - 1) * sound.sampleRate / (last - first)).toFixed(1)), peak: Number(peak.toFixed(3)) };
     },
     async takes() {
       await go(4);
