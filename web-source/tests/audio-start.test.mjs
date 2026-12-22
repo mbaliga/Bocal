@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readdir, readFile } from "node:fs/promises";
 import test from "node:test";
 import { AudioStartTimeoutError, primeAudioContext, waitUntilRunning } from "../app/audio-start.ts";
 
@@ -71,4 +72,16 @@ test("a resume() that throws does not escape priming", async () => {
   const primed = primeAudioContext(null, () => ctx);
   await primed.resumed;
   await assert.rejects(waitUntilRunning(primed, 30), AudioStartTimeoutError);
+});
+
+test("a context an iPhone call interrupted is resumed on the next tap, not only a suspended one", async () => {
+  const ctx = fakeContext({ state: "interrupted" });
+  const primed = primeAudioContext(ctx, () => assert.fail("reuse the context"));
+  await waitUntilRunning(primed, 200);
+  assert.equal(ctx.state, "running");
+  // Every other place that wakes a context must treat both states alike.
+  const app = new URL("../app/", import.meta.url);
+  for (const name of (await readdir(app)).filter((file) => /\.tsx?$/.test(file))) {
+    assert.doesNotMatch(await readFile(new URL(name, app), "utf8"), /state === "suspended"/, name);
+  }
 });

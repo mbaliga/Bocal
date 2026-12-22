@@ -1,0 +1,227 @@
+name: iPhone, iPad, Ubuntu Touch, Linux, Windows
+# The same tested web build as the Android app and the hosted site, in each
+# platform's own web view (platforms/README.md). Nothing here signs or publishes.
+on:
+  pull_request:
+    paths: ["platforms/**", "web-source/**", ".github/workflows/platforms.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: platforms-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  TONE_HZ: "442.5" # A4, ten cents sharp: a reading that nothing in the app shows by default
+jobs:
+  web:
+    name: Web files and bridge
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.13.0"
+          cache: npm
+          cache-dependency-path: web-source/package-lock.json
+      - name: The shared bridge
+        run: node --test platforms/host/*.test.mjs
+      - name: Build and stage the web files
+        run: |
+          cd web-source && npm ci && npm run build:site && cd ..
+          node platforms/stage-web.mjs web-source/site-dist staged
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bocal-app-files
+          path: staged/
+          if-no-files-found: error
+          retention-days: 1
+
+  linux:
+    needs: web
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    name: Linux (.deb, ${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22.13.0" }
+      - uses: actions/download-artifact@v4
+        with: { name: bocal-app-files, path: platforms/qt/web }
+      - name: Build the package
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends cmake g++ qt6-base-dev qt6-webengine-dev qt6-webengine-dev-tools qt6-webchannel-dev libgl-dev appstream desktop-file-utils lintian
+          cmake -S platforms/qt -B build/linux -DBOCAL_TARGET=desktop
+          cmake --build build/linux -j"$(nproc)"
+          (cd build/linux && cpack)
+          desktop-file-validate build/linux/*.desktop
+          appstreamcli validate --no-net build/linux/*.metainfo.xml
+          dpkg-deb --info build/linux/*.deb && dpkg-deb --contents build/linux/*.deb
+          lintian --fail-on error build/linux/*.deb || true
+      - name: Install it as a person would
+        run: |
+          sudo apt-get install -y ./build/linux/*.deb
+          sudo apt-get install -y --no-install-recommends xvfb openbox xdotool imagemagick pulseaudio pulseaudio-utils dbus-x11 python3-dbus python3-gi fonts-dejavu-core
+      - name: Drive the installed app
+        run: platforms/test/run-qt.sh linux /usr/bin/bocal
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bocal-linux-${{ matrix.arch }}
+          path: build/linux/*.deb
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidence-linux-${{ matrix.arch }}
+          path: qa/reports/platforms/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Pictures in the log
+        if: always() && github.event_name == 'pull_request' && matrix.arch == 'amd64'
+        run: platforms/test/show-pictures.sh linux
+
+  touch-app:
+    name: Ubuntu Touch app on a desktop runner
+    needs: web
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22.13.0" }
+      - uses: actions/download-artifact@v4
+        with: { name: bocal-app-files, path: platforms/qt/web }
+      - name: Build with the same Qt 5.15 and Lomiri toolkit
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y cmake g++ qtbase5-dev qtdeclarative5-dev qtwebengine5-dev libqt5webchannel5-dev \
+            qml-module-qtwebengine qml-module-qtwebchannel qml-module-qtquick2 qml-module-qtquick-window2 \
+            qml-module-lomiri-components qml-module-lomiri-content \
+            xvfb openbox xdotool imagemagick pulseaudio pulseaudio-utils dbus-x11 python3-dbus python3-gi fonts-dejavu-core
+          cmake -S platforms/qt -B build/touch -DBOCAL_TARGET=touch -DCMAKE_INSTALL_PREFIX=/ -DCLICK_ARCH=amd64
+          cmake --build build/touch -j"$(nproc)"
+          DESTDIR="$PWD/build/touch-app" cmake --install build/touch
+          find build/touch-app -maxdepth 2
+      - name: Drive it
+        env:
+          GRID_UNIT_PX: "18" # a phone's scale
+        run: platforms/test/run-qt.sh touch "$PWD/build/touch-app/bocal"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidence-touch
+          path: qa/reports/platforms/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Pictures in the log
+        if: always() && github.event_name == 'pull_request'
+        run: platforms/test/show-pictures.sh touch
+
+  click:
+    name: Ubuntu Touch (.click, arm64)
+    needs: web
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: bocal-app-files, path: platforms/qt/web }
+      - name: Clickable
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q clickable-ut==8.10.0
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+          docker --version
+      - name: Build, then review as the OpenStore does
+        run: |
+          cd platforms/qt/touch
+          clickable build --arch arm64 --non-interactive --container-mode docker --skip-review --output "$GITHUB_WORKSPACE/dist" || clickable build --arch arm64 --non-interactive --verbose --skip-review --output "$GITHUB_WORKSPACE/dist"
+          ls -l "$GITHUB_WORKSPACE/dist"
+          clickable review --arch arm64 --non-interactive "$GITHUB_WORKSPACE"/dist/*.click
+      - name: What is inside
+        run: |
+          mkdir inside && cd inside && ar x ../dist/*.click && tar xf data.tar.* && tar xf control.tar.*
+          cat manifest manifest.json bocal.apparmor 2>/dev/null
+          file bocal | grep -q aarch64
+          test -f web/index.html && test -f bocal.png
+          ! grep -q '"networking"' bocal.apparmor
+          diff -r web ../platforms/qt/web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bocal-ubuntu-touch-arm64
+          path: dist/*.click
+          if-no-files-found: error
+          retention-days: 14
+
+  windows:
+    name: Windows (installer)
+    needs: web
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22.13.0" }
+      - uses: actions/download-artifact@v4
+        with: { name: bocal-app-files, path: platforms/windows/web }
+      - name: Build the app and its installer
+        shell: pwsh
+        run: |
+          $id = @{}
+          Get-Content platforms/identity.xcconfig | Where-Object { $_ -match '^(BOCAL_\w+)\s*=\s*(.*)$' } | ForEach-Object { $id[$Matches[1]] = $Matches[2].Trim() }
+          $name = if ($id.BOCAL_PRERELEASE) { "$($id.BOCAL_VERSION)-$($id.BOCAL_PRERELEASE)" } else { $id.BOCAL_VERSION }
+          dotnet publish platforms/windows/Bocal.csproj -c Release -o build/windows "-p:BocalVersion=$($id.BOCAL_VERSION)" "-p:BocalPrerelease=$($id.BOCAL_PRERELEASE)"
+          if ($LASTEXITCODE) { exit 1 }
+          Get-ChildItem -Recurse build/windows | Select-Object Length, FullName
+          $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) { choco install innosetup -y --no-progress; $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          & $iscc "/DVersion=$($id.BOCAL_VERSION)" "/DVersionName=$name" "/DAppFiles=$PWD\build\windows" "/O$PWD\dist" platforms\windows\bocal.iss
+          if ($LASTEXITCODE) { exit 1 }
+          Get-ChildItem dist
+      - name: Install it as a person would
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem dist/*.exe).FullName
+          Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait
+          $app = "$env:LOCALAPPDATA\Programs\Bocal\Bocal.exe"
+          (Get-Item $app).VersionInfo | Format-List
+          "BOCAL_EXE=$app" >> $env:GITHUB_ENV
+          Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}' -ErrorAction SilentlyContinue | Select-Object pv
+      - name: Drive the installed app
+        shell: pwsh
+        run: |
+          node platforms/test/tone.mjs "$env:RUNNER_TEMP\tone.wav" $env:TONE_HZ 60
+          $env:BOCAL_TEST_FLAGS = "--use-fake-device-for-media-stream --use-file-for-fake-audio-capture=$env:RUNNER_TEMP\tone.wav"
+          node platforms/test/drive.mjs windows $env:TONE_HZ qa/reports/platforms $env:BOCAL_EXE
+      - name: Uninstall leaves the practice history, and nothing else
+        shell: pwsh
+        run: |
+          Start-Process "$env:LOCALAPPDATA\Programs\Bocal\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES' -Wait
+          Start-Sleep 3
+          if (Test-Path "$env:LOCALAPPDATA\Programs\Bocal\Bocal.exe") { throw 'the app is still there' }
+          if (-not (Test-Path "$env:LOCALAPPDATA\Bocal\WebView2")) { throw 'the practice history is gone' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bocal-windows-unsigned
+          path: dist/*.exe
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidence-windows
+          path: qa/reports/platforms/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Pictures in the log
+        if: always() && github.event_name == 'pull_request'
+        shell: bash
+        run: platforms/test/show-pictures.sh windows

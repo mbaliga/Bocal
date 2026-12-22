@@ -1,0 +1,15 @@
+{
+    "name": "@BOCAL_CLICK_ID@",
+    "title": "@BOCAL_NAME@",
+    "description": "Tuner and practice room for woodwinds, harmonica, guitar and voice. Works offline.",
+    "version": "@BOCAL_PACKAGE_VERSION@",
+    "architecture": "@CLICK_ARCH@",
+    "framework": "@CLICK_FRAMEWORK@",
+    "maintainer": "A System of Cells <bocal@asystemofcells.com>",
+    "hooks": {
+        "bocal": {
+            "apparmor": "bocal.apparmor",
+            "desktop": "bocal.desktop"
+        }
+    }
+}

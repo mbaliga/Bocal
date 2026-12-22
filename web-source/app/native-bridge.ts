@@ -1,4 +1,6 @@
-/** Optional Android bridge. saveFile returns acceptance, not disk-write completion.
+/** Optional bridge to the native shell: BocalHost.kt on Android, platforms/host/host.js
+ * everywhere else (iPhone, iPad, Ubuntu Touch, Linux, Windows), which has the first four calls.
+ * saveFile returns acceptance, not disk-write completion.
  * The native system picker reports completion/cancellation after the user's choice.
  * openExternal likewise returns before the intent is launched: it validates the
  * URL synchronously and returns true once that request is queued, but the actual

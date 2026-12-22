@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Bocal for Windows 10 and 11: a window around the bundled web app in
+       Microsoft's WebView2. .NET Framework 4.8 is part of Windows itself, so
+       nothing else has to be installed and the download stays small. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>Bocal</AssemblyName>
+    <RootNamespace>Bocal</RootNamespace>
+    <ApplicationIcon>bocal.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Product>Bocal</Product>
+    <Company>A System of Cells</Company>
+    <AssemblyTitle>Bocal</AssemblyTitle>
+    <Version>$(BocalVersion)</Version>
+    <InformationalVersion>$(BocalVersion)-$(BocalPrerelease)</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <DebugType>none</DebugType>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <Reference Include="System.Web.Extensions" />
+    <EmbeddedResource Include="..\host\host.js" LogicalName="host.js" />
+    <EmbeddedResource Include="bocal.ico" LogicalName="bocal.ico" />
+    <Content Include="web\**" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\web-source\THIRD_PARTY_NOTICES.md" Link="THIRD_PARTY_NOTICES.md" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

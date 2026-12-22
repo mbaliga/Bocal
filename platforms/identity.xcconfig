@@ -1,0 +1,9 @@
+// The app's names and version for every platform here, in one place. Xcode reads
+// this file directly; CMake and the Windows build read the same KEY = value lines.
+// Nothing has been registered with a store yet. An ID can't change after a first upload.
+BOCAL_NAME = Bocal
+BOCAL_VERSION = 1.0.0
+BOCAL_PRERELEASE = rc.1
+BOCAL_BUILD = 1
+BOCAL_APP_ID = com.asoc.bocal
+BOCAL_CLICK_ID = bocal.asoc

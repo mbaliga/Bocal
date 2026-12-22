@@ -1,0 +1,5 @@
+<RCC>
+  <qresource prefix="/bocal">
+    <file alias="host.js">../../host/host.js</file>
+  </qresource>
+</RCC>

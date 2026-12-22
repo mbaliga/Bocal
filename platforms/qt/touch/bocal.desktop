@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Bocal
+Comment=Tuner and practice room
+Exec=bocal
+Icon=bocal.png
+Terminal=false
+X-Lomiri-Touch=true
+X-Lomiri-Splash-Color=#060607
+X-Lomiri-Splash-Show-Header=false

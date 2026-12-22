@@ -82,15 +82,15 @@ test("storage unavailable returns false and a visible failure message", async ()
 for (const [mime, extension] of [["audio/mp4", "m4a"], ["audio/mpeg", "mp3"], ["audio/ogg;codecs=opus", "ogg"], ["audio/wav", "wav"], ["audio/flac", "flac"], ["audio/aac", "aac"], ["audio/webm", "webm"]]) {
   test(`export extension follows container: ${mime}`, () => assert.equal(extensionForMime(mime), extension));
 }
-test("Android without save bridge reports failure without a blob fallback", async () => {
+test("a shell without a save bridge reports failure without a blob fallback", async () => {
   const original = globalThis.window;
   try {
     globalThis.window = { bocalHost: {}, dispatchEvent() {} };
     await saveOrShareFile(new File(["x"], "take.webm", { type: "audio/webm" }));
-    assert.match(getRuntimeStatus().message, /does not support file export/);
+    assert.match(getRuntimeStatus().message, /cannot save files/);
   } finally { if (original === undefined) delete globalThis.window; else globalThis.window = original; }
 });
-test("oversized Android export is rejected before base64 allocation", async () => {
+test("an oversized export is rejected before base64 allocation", async () => {
   const original = globalThis.window;
   try {
     globalThis.window = { bocalHost: { saveFile() { assert.fail("must not transfer"); } }, dispatchEvent() {} };

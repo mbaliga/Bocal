@@ -176,7 +176,7 @@ function HarmonicaChartBody({
   const hearIt = useCallback(async () => {
     const context = audioRef.current ?? new AudioContext();
     audioRef.current = context;
-    if (context.state === "suspended") await context.resume();
+    if (context.state !== "running") await context.resume();
     const now = context.currentTime;
     const gain = context.createGain();
     gain.gain.setValueAtTime(0.0001, now);

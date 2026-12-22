@@ -340,7 +340,7 @@ function SaxFingeringLab({
   const getAudioContext = useCallback(async () => {
     const context = audioRef.current ?? new AudioContext();
     audioRef.current = context;
-    if (context.state === "suspended") await context.resume();
+    if (context.state !== "running") await context.resume();
     return context;
   }, []);
 
