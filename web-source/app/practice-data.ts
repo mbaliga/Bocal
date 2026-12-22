@@ -46,6 +46,27 @@ export function parsePracticeActivities(raw: string | null | undefined): Practic
   }
 }
 
+/** Every logged activity is a practice session that has just ended: `capturedAt` is its end
+ * and `seconds` its length. This turns it into the start/end times (epoch ms) that the Android
+ * host's rhythm feed takes, or null for an empty or undated entry. */
+export function practiceSpanForHost(entry: Pick<PracticeActivity, "capturedAt" | "seconds">): { startMs: number; endMs: number } | null {
+  const endMs = Date.parse(entry.capturedAt);
+  if (!Number.isFinite(endMs) || !(entry.seconds > 0)) return null;
+  return { startMs: Math.round(endMs - entry.seconds * 1000), endMs: Math.round(endMs) };
+}
+
+/** In the Android app, hand only those two times to the native rhythm feed (minutes and
+ * sessions per hour, read on the phone by an app the person allows, such as Ebbflow).
+ * Nothing else about the activity leaves the page. A no-op in a browser. */
+function shareEndedPracticeWithHost(entry: PracticeActivity) {
+  try {
+    const span = practiceSpanForHost(entry);
+    if (span) window.bocalHost?.rhythmPracticeEnded?.(span.startMs, span.endMs);
+  } catch {
+    // The rhythm feed is optional; logging the practice still completes.
+  }
+}
+
 export function recordPracticeActivity(activity: Omit<PracticeActivity, "id" | "capturedAt"> & Partial<Pick<PracticeActivity, "id" | "capturedAt">>) {
   if (typeof window === "undefined") return;
   const capturedAt = activity.capturedAt ?? new Date().toISOString();
@@ -58,6 +79,7 @@ export function recordPracticeActivity(activity: Omit<PracticeActivity, "id" | "
     notes: activity.notes?.filter((note) => note.trim()).slice(0, 24),
     label: activity.label?.trim() || undefined,
   };
+  shareEndedPracticeWithHost(entry);
   try {
     const current = parsePracticeActivities(localStorage.getItem(PRACTICE_ACTIVITY_STORAGE_KEY));
     localStorage.setItem(PRACTICE_ACTIVITY_STORAGE_KEY, JSON.stringify([entry, ...current].slice(0, 360)));
