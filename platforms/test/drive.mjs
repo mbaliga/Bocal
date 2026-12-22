@@ -17,7 +17,7 @@ import { attach } from "./cdp.mjs";
 
 const [platform, tone, shots, app, ...appArguments] = process.argv.slice(2);
 const expected = Number(tone);
-const PORT = 9333;
+const PORT = 9333; // also in platforms.yml, for Windows
 const home = os.homedir();
 const inPage = readFileSync(new URL("./in-page.js", import.meta.url), "utf8");
 const isOurs = (url) => url.startsWith("bocal://app/") || url.startsWith("https://app.bocal.invalid/");
@@ -49,9 +49,8 @@ const screen = (name) => {
 let child;
 async function start() {
   const env = { ...process.env };
-  const flags = `--remote-debugging-port=${PORT} --remote-allow-origins=*${platform === "windows" ? ` ${process.env.BOCAL_TEST_FLAGS ?? ""}` : ""}`;
-  if (platform === "windows") env.WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = flags;
-  else { env.QTWEBENGINE_REMOTE_DEBUGGING = String(PORT); env.QTWEBENGINE_CHROMIUM_FLAGS = `${process.env.QTWEBENGINE_CHROMIUM_FLAGS ?? ""} --remote-allow-origins=*`; }
+  // Windows: the workflow sets the port and the stand-in microphone as machine policy.
+  if (platform !== "windows") { env.QTWEBENGINE_REMOTE_DEBUGGING = String(PORT); env.QTWEBENGINE_CHROMIUM_FLAGS = `${process.env.QTWEBENGINE_CHROMIUM_FLAGS ?? ""} --remote-allow-origins=*`; }
   child = spawn(app, appArguments, { env, stdio: ["ignore", "inherit", "inherit"] });
   child.on("error", (error) => { console.error(error); process.exit(1); });
   let page;
@@ -159,6 +158,10 @@ await step("no network", async () => {
   const { own, outside } = await page.run("__check.blocked()");
   assert.equal(own, 200);
   for (const [kind, outcome] of Object.entries(outside)) assert.equal(outcome, "refused", kind);
+  if (platform === "windows") {
+    const line = execFileSync("powershell", ["-NoProfile", "-Command", "(Get-CimInstance Win32_Process -Filter \"Name='msedgewebview2.exe'\").CommandLine -join [Environment]::NewLine"]).toString();
+    assert.match(line, /host-resolver-rules="MAP \* ~NOTFOUND"/, "no name can be looked up");
+  }
   await page.run('location.href = "https://example.com/"').catch(() => undefined);
   await wait(1000);
   assert.ok(isOurs(await page.run("location.href")), "the window never leaves the app");

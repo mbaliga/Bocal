@@ -198,7 +198,10 @@ jobs:
         shell: pwsh
         run: |
           node platforms/test/tone.mjs "$env:RUNNER_TEMP\tone.wav" $env:TONE_HZ 60
-          $env:BOCAL_TEST_FLAGS = "--use-fake-device-for-media-stream --use-file-for-fake-audio-capture=$env:RUNNER_TEMP\tone.wav"
+          # A runner works as administrator, where WebView2 takes test flags from the machine's policy only.
+          $key = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+          New-Item $key -Force | Out-Null
+          Set-ItemProperty $key 'Bocal.exe' "--remote-debugging-port=9333 --remote-allow-origins=* --use-fake-device-for-media-stream --use-file-for-fake-audio-capture=$env:RUNNER_TEMP\tone.wav"
           node platforms/test/drive.mjs windows $env:TONE_HZ qa/reports/platforms $env:BOCAL_EXE
       - name: Uninstall leaves the practice history, and nothing else
         shell: pwsh
