@@ -92,6 +92,14 @@ window.__check = (() => {
       return {
         width: innerWidth, height: innerHeight, used: Math.round(100 * main.width / innerWidth),
         tooWide: document.documentElement.scrollWidth - document.documentElement.clientWidth, workspaces: nav().length,
+        // Buttons a neighbour is drawn over: nothing there can be pressed.
+        covered: [...document.querySelectorAll("#bocal-main button")].filter((item) => {
+          const box = item.getBoundingClientRect();
+          const x = box.x + box.width * 0.85, y = box.y + box.height / 2;
+          if (!shown(item) || item.closest("[class*=scroll], [class*=coverflow], [class*=gallery]") || x < 0 || x > innerWidth || y < 100 || y > innerHeight * 0.8) return false;
+          const top = document.elementFromPoint(x, y);
+          return top && !item.contains(top) && !top.contains(item) && !top.closest(".mobile-nav");
+        }).map((item) => item.getAttribute("aria-label") || item.textContent.trim()),
       };
     },
     /** The 3D model is on screen, not an empty canvas: count its colours. */

@@ -151,6 +151,7 @@ await step("every screen fits", async () => {
     const layout = await page.run("__check.layout()");
     await shot(`4-screen-${digit}`);
     assert.ok(layout.tooWide <= 1, `workspace ${digit} is ${layout.tooWide}px too wide`);
+    assert.deepEqual(layout.covered, [], `buttons covered in workspace ${digit}`);
     seen.push(layout);
   }
   return seen.at(-1);

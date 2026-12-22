@@ -40,3 +40,19 @@
     min-width: 0;
   }
 }
+
+/* Tablets and small windows: the row above the 3D view was wider than its
+   column, so the fingering panel covered its last button. The three actions
+   show their icons only (each keeps its spoken name), and on a tablet held
+   upright the colour legend goes too: the line beside it says what cyan means. */
+@media (min-width: 681px) and (max-width: 1180px) {
+  .model-experience-column:not(.is-immersive) .experience-dock-actions button { width: 44px; padding: 0; }
+  .model-experience-column:not(.is-immersive) .experience-dock-actions button span { display: none; }
+}
+@media (min-width: 681px) and (max-width: 1000px) {
+  .model-experience-column:not(.is-immersive) .model-experience-dock { grid-template-columns: minmax(0, 1fr) auto; }
+  .model-experience-column:not(.is-immersive) .experience-legend { display: none; }
+}
+
+/* The octave sat on top of the "Written" label above it. */
+.pitch-pair strong sup { top: 0; line-height: 1; }

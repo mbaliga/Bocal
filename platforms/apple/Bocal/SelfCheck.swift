@@ -97,6 +97,7 @@ enum SelfCheck {
                     let layout = try await call(web, "__check.layout()")
                     try await picture("4-\(name)-\(digit)")
                     try expect(layout["tooWide"] as? Int ?? 99 <= 1, "workspace \(digit): \(layout)")
+                    try expect((layout["covered"] as? [String])?.isEmpty == true, "covered in workspace \(digit): \(layout["covered"] ?? "nothing")")
                     let wide = (layout["width"] as? Int ?? 0) > (layout["height"] as? Int ?? 0)
                     try expect(wide == (name == "sideways"), "turned: \(layout)")
                     last.merge(layout) { $1 }
