@@ -18,7 +18,12 @@ window.__check = (() => {
     }
   };
   const shown = (element) => Boolean(element) && element.getClientRects().length > 0;
-  const button = (text) => [...document.querySelectorAll("button")].find((item) => shown(item) && !item.disabled && item.textContent.trim().startsWith(text));
+  // By its words, or by its label where it shows only an icon; an exact match first ("Start", not "Start timer").
+  const button = (text) => {
+    const all = [...document.querySelectorAll("button")].filter((item) => shown(item) && !item.disabled);
+    const words = (item) => [item.textContent.trim(), item.getAttribute("aria-label") ?? ""];
+    return all.find((item) => words(item).includes(text)) ?? all.find((item) => words(item).some((name) => name.startsWith(text)));
+  };
   const press = async (text) => (await until(() => button(text), `the ${text} button`)).click();
   const nav = () => [...document.querySelectorAll('button[aria-keyshortcuts]')].filter((item) => shown(item) && /^[1-5]$/.test(item.getAttribute("aria-keyshortcuts")));
   const go = async (digit) => {
@@ -70,7 +75,7 @@ window.__check = (() => {
       while (Date.now() < end) { seen.push(hz()); await wait(50); }
       const good = seen.filter(Number.isFinite).sort((left, right) => left - right);
       return {
-        readings: seen.length, shown: good.length, low: good[0], middle: good[good.length >> 1], high: good.at(-1),
+        readings: seen.length, shown: good.length, low: good[0], middle: good[good.length >> 1], high: good[good.length - 1],
         note: document.querySelector(".note-name")?.textContent.trim(), state: document.querySelector(".status-label")?.textContent.trim(),
         level: document.querySelector('[aria-label="Input level"]')?.getAttribute("aria-valuetext"), session: navigator.audioSession?.type ?? null,
       };
@@ -189,7 +194,7 @@ window.__check = (() => {
       await context.close();
       const good = trips.filter((value) => value !== null).sort((left, right) => left - right);
       return {
-        sent: times, heard: good.length, low: Math.round(good[0]), middle: Math.round(good[good.length >> 1]), high: Math.round(good.at(-1)),
+        sent: times, heard: good.length, low: Math.round(good[0]), middle: Math.round(good[good.length >> 1]), high: Math.round(good[good.length - 1]),
         sampleRate, baseLatency: Math.round(baseLatency * 1000), outputLatency: Math.round((outputLatency ?? 0) * 1000),
       };
     },

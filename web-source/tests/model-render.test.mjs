@@ -134,3 +134,14 @@ test("both shipped models normalise to 7.1 +/- 0.05 on the largest extent after 
     await browser.close();
   }
 });
+
+test("material names are plain ASCII, because they end up in the shader source", async () => {
+  const source = await readFile(new URL("../app/ImportedInstrumentCanvas.tsx", import.meta.url), "utf8");
+  const names = source.match(/material\.name = .*/g);
+  assert.ok(names.length >= 3);
+  for (const name of names) assert.match(name, /^[\x20-\x7e]+$/);
+  for (const glb of [SAX_GLB, OBOE_GLB]) {
+    const document = readGlbJson(await readFile(glb));
+    for (const { name = "" } of [...document.materials, ...document.meshes, ...document.nodes]) assert.match(name, /^[\x20-\x7e]*$/, name);
+  }
+});

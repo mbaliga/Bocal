@@ -57,7 +57,7 @@ dotnet publish platforms/windows/Bocal.csproj -c Release -o build/windows -p:Boc
 node platforms/stage-web.mjs web-source/site-dist platforms/apple/web
 ```
 
-`.github/workflows/platforms.yml` does all of this on every pull request and leaves the packages on
+`.github/workflows/platforms.yml` and `platforms-apple.yml` do all of this on every pull request and leave the packages on
 the run's page. They are unsigned.
 
 ## What is checked, and what is not

@@ -132,7 +132,9 @@ function bronzeStudyMaterial(meshName: string, source: THREE.Material) {
     clearcoatRoughness: 0.28,
     side: source.side,
   });
-  material.name = `Bocal bronze study · ${source.name || meshName || "instrument"}`;
+  // Plain ASCII: three.js puts the name in the shader, and older engines (Chromium 87,
+  // Ubuntu Touch) refuse a shader with any other character, leaving the model undrawn.
+  material.name = `Bocal bronze study - ${source.name || meshName || "instrument"}`;
   material.userData.bocalBronzeStudy = true;
   return material;
 }
@@ -190,7 +192,7 @@ function saxLookMaterial(meshName: string, source: THREE.Material, look: ModelLo
     clearcoatRoughness: 0.3,
     side: source.side,
   });
-  material.name = `Bocal look · ${role} · ${meshName}`;
+  material.name = `Bocal look - ${role} - ${meshName}`;
   material.userData.bocalLookRole = role;
   return material;
 }
@@ -236,7 +238,7 @@ async function oboeLookMaterial(
   } else {
     material.color.setHex(keyFinish.tint);
   }
-  material.name = `Bocal look · ${role} · ${meshName}`;
+  material.name = `Bocal look - ${role} - ${meshName}`;
   material.userData.bocalLookRole = role;
   return material;
 }
