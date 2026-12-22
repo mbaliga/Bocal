@@ -7,6 +7,7 @@ import android.view.View
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import androidx.core.view.WindowCompat
+import com.bocal.music.rhythm.BocalRhythmFeed
 
 /** Bridge calls arrive on a WebView background thread. UI work is posted to main. */
 class BocalHost(
@@ -55,6 +56,16 @@ class BocalHost(
         }
         return true
     }
+
+    /**
+     * The page calls this when a practice activity it logged has ended. Only the two times
+     * cross the bridge (no instrument, piece or label); they become totals in the on-phone
+     * rhythm feed that an app the person allows, such as Ebbflow, may read. False means the
+     * times were rejected (end before start, longer than six hours, or in the future).
+     */
+    @JavascriptInterface
+    fun rhythmPracticeEnded(startMs: Long, endMs: Long): Boolean =
+        BocalRhythmFeed.recordPracticeSession(activity.applicationContext, startMs, endMs)
 
     private companion object {
         const val LIGHT_BACKGROUND = 0xFFF7F5EE.toInt()

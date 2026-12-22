@@ -4,6 +4,14 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
+    <!-- rhythm-feed/1: an app the person chooses (such as Ebbflow) may read Bocal's practice
+         totals on the phone, only after the person grants this in a system dialog. -->
+    <permission
+        android:name="${applicationId}.permission.READ_RHYTHM_FEED"
+        android:protectionLevel="dangerous"
+        android:label="@string/rhythm_feed_permission_label"
+        android:description="@string/rhythm_feed_permission_description" />
+
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
@@ -23,5 +31,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Read-only, on-phone practice totals (minutes and sessions per hour); no content. -->
+        <provider
+            android:name="com.asystemofcells.rhythmfeed.RhythmFeedProvider"
+            android:authorities="${applicationId}.rhythmfeed"
+            android:exported="true"
+            android:readPermission="${applicationId}.permission.READ_RHYTHM_FEED">
+            <meta-data android:name="com.asystemofcells.rhythm_feed" android:value="1" />
+        </provider>
     </application>
 </manifest>
