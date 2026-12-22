@@ -41,7 +41,9 @@ const until = async (test, what, ms = 15000) => {
   while (!(await test())) { if (Date.now() > end) throw new Error(`waited for ${what}`); await wait(200); }
 };
 const screen = (name) => {
-  if (platform !== "windows") execFileSync("import", ["-window", "root", path.join(shots, `${name}.png`)]);
+  const file = path.resolve(shots, `${name}.png`);
+  if (platform === "windows") execFileSync("powershell", ["-NoProfile", "-File", path.join(import.meta.dirname, "windows-screen.ps1"), file]);
+  else execFileSync("import", ["-window", "root", file]);
 };
 
 let child;
@@ -52,7 +54,14 @@ async function start() {
   else { env.QTWEBENGINE_REMOTE_DEBUGGING = String(PORT); env.QTWEBENGINE_CHROMIUM_FLAGS = `${process.env.QTWEBENGINE_CHROMIUM_FLAGS ?? ""} --remote-allow-origins=*`; }
   child = spawn(app, appArguments, { env, stdio: ["ignore", "inherit", "inherit"] });
   child.on("error", (error) => { console.error(error); process.exit(1); });
-  const page = await attach(PORT, isOurs);
+  let page;
+  try { page = await attach(PORT, isOurs); } catch (error) {
+    screen("no-page");
+    console.error(`the app is ${child.exitCode === null ? "running" : `gone, exit code ${child.exitCode}`}`);
+    if (platform === "windows") console.error(execFileSync("powershell", ["-NoProfile", "-Command", "Get-Process Bocal, msedgewebview2 -ErrorAction SilentlyContinue | Format-Table Id, ProcessName, MainWindowTitle -AutoSize; (Get-CimInstance Win32_Process -Filter \"Name='msedgewebview2.exe'\" | Select-Object -First 1).CommandLine"]).toString());
+    child.kill();
+    throw error;
+  }
   await page.run(inPage);
   return page;
 }

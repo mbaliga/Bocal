@@ -139,17 +139,16 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install -q clickable-ut==8.10.0
           echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
-          docker --version
       - name: Build, then review as the OpenStore does
         run: |
           cd platforms/qt/touch
-          clickable build --arch arm64 --non-interactive --container-mode docker --skip-review --output "$GITHUB_WORKSPACE/dist" || clickable build --arch arm64 --non-interactive --verbose --skip-review --output "$GITHUB_WORKSPACE/dist"
+          clickable build --arch arm64 --non-interactive --verbose --skip-review --output "$GITHUB_WORKSPACE/dist"
           ls -l "$GITHUB_WORKSPACE/dist"
           clickable review --arch arm64 --non-interactive "$GITHUB_WORKSPACE"/dist/*.click
       - name: What is inside
         run: |
           mkdir inside && cd inside && ar x ../dist/*.click && tar xf data.tar.* && tar xf control.tar.*
-          cat manifest manifest.json bocal.apparmor 2>/dev/null
+          cat manifest bocal.apparmor bocal.desktop
           file bocal | grep -q aarch64
           test -f web/index.html && test -f bocal.png
           ! grep -q '"networking"' bocal.apparmor

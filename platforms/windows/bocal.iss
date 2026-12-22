@@ -24,7 +24,7 @@ SolidCompression=yes
 CloseApplications=yes
 
 [Files]
-Source: "{#AppFiles}\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
+Source: "{#AppFiles}\*"; DestDir: "{app}"; Excludes: "*.Wpf.dll"; Flags: recursesubdirs ignoreversion
 
 [InstallDelete]
 ; A new version's web files have new names; leave no old ones behind.
