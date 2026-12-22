@@ -2,10 +2,13 @@
 #include "../core/shell.h"
 
 #include <QApplication>
+#include <QCloseEvent>
+#include <QColor>
 #include <QDesktopServices>
 #include <QDir>
 #include <QFile>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QIcon>
 #include <QLocalServer>
 #include <QLocalSocket>
