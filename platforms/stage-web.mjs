@@ -23,7 +23,7 @@ const before = readFileSync(page, "utf8");
 const after = before
   .replace(/\s*<link rel="manifest"[^>]*>/, "")
   .replace(/\s*<script defer src="\.\/register-sw\.js"><\/script>/, "");
-if (/manifest|register-sw/.test(after)) throw new Error("stage-web: the page still names a hosting-only file");
+if (/rel="manifest"|\.webmanifest|register-sw/.test(after)) throw new Error("stage-web: the page still names a hosting-only file");
 if (!after.includes('name="bocal-build" content="site"')) throw new Error("stage-web: this is not the player build");
 if (!after.includes("Content-Security-Policy")) throw new Error("stage-web: the page lost its content security policy");
 writeFileSync(page, after);
