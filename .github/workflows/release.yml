@@ -23,6 +23,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Require the tag to match the app's version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          version=$(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' android/app/build.gradle.kts)
+          if [[ "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match versionName $version"
+            exit 1
+          fi
+
       - uses: actions/setup-node@v4
         with:
           node-version: "22.13.0"
@@ -151,12 +160,18 @@ jobs:
 
       - name: Verify signed release AAB
         working-directory: android
-        run: ./verify-aab.sh app/build/outputs/bundle/release/app-release.aab
+        run: |
+          ./verify-aab.sh app/build/outputs/bundle/release/app-release.aab
+          # The bundle must carry the exact web app that was just tested.
+          python3 ../scripts/verify_android_artifact.py app/build/outputs/bundle/release/app-release.aab --expected-html ../web-source/preview-dist/index.html
+          cd app/build/outputs/bundle/release && sha256sum app-release.aab | tee SHA256SUMS
 
       - uses: actions/upload-artifact@v4
         with:
           name: bocal-release-aab
-          path: android/app/build/outputs/bundle/release/app-release.aab
+          path: |
+            android/app/build/outputs/bundle/release/app-release.aab
+            android/app/build/outputs/bundle/release/SHA256SUMS
           if-no-files-found: error
 
       - name: Remove decoded signing material

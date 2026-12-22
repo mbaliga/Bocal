@@ -248,7 +248,8 @@ export function PracticeView({
     // it whenever the native bridge is present rather than falling through
     // to that download.
     if (typeof window !== "undefined" && window.bocalHost) {
-      void saveOrShareFile(file).then(() => setShareMessage("Saved."));
+      // The system picker reports the result itself; "Saved." here would be a guess.
+      void saveOrShareFile(file).then((started) => setShareMessage(started ? "Choose where to save it." : ""));
       return;
     }
 
@@ -265,11 +266,11 @@ export function PracticeView({
           // Dismissing the sheet is a decision, not a failure. Anything else
           // falls back to the same save path so the data is never trapped in the app.
           if (error instanceof DOMException && error.name === "AbortError") return;
-          void saveOrShareFile(file).then(() => setShareMessage("Saved to your downloads."));
+          void saveOrShareFile(file).then((started) => setShareMessage(started ? "Saved to your downloads." : ""));
         });
       return;
     }
-    void saveOrShareFile(file).then(() => setShareMessage("Saved to your downloads."));
+    void saveOrShareFile(file).then((started) => setShareMessage(started ? "Saved to your downloads." : ""));
   };
   const addWish = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -583,8 +584,9 @@ function CoachBoard() {
   };
   const exportPlan = () => {
     const payload = JSON.stringify({ schemaVersion: 1, exportedAt: new Date().toISOString(), ...plan }, null, 2);
-    const url = URL.createObjectURL(new Blob([payload], { type: "application/json" }));
-    const link = document.createElement("a"); link.href = url; link.download = "bocal-coach-brief.json"; link.click(); URL.revokeObjectURL(url);
+    // Same path as every other export: a plain download link does nothing in
+    // the Android app, which needs its own Save As screen.
+    void saveOrShareFile(new File([payload], "bocal-coach-brief.json", { type: "application/json" }));
   };
 
   return (

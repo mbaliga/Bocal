@@ -43,3 +43,25 @@
   cursor: pointer;
   list-style-position: inside;
 }
+
+.settings-licences > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-size: 0.8125rem;
+  color: var(--muted);
+  cursor: pointer;
+  list-style-position: inside;
+}
+.settings-licences > section {
+  margin-bottom: 12px;
+  font-size: 0.75rem;
+}
+.settings-licences pre {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: 0.6875rem;
+  line-height: 1.45;
+}

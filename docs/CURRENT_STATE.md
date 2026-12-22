@@ -84,7 +84,7 @@ Six App Widgets in the Android shell, each with small, medium and large layouts:
 | 3D rendering | Bronze is the default; the Look panel applies local material, keywork, mouthpiece, environment and camera controls without changing geometry |
 | Takes/recordings (Analyze, Vocal) | IndexedDB-backed local persistence when available, with a session-only fallback; no uploads. One 12-take library is shared by Analyze and the Vocal stage; a take recorded on the Vocal stage is tagged `kind: "vocal"` |
 | Practice data | Local `localStorage`, deterministic skill-rating from recorded evidence (no synthetic/demo numbers) |
-| Android shell | WebView wrapper over this web build; two third-party glTF models ship (alto sax, oboe); no signed release build exists |
+| Android shell | WebView wrapper over this web build; two third-party glTF models ship (alto sax, oboe); a signed release bundle was built in CI on 9 December 2026; no physical-device acceptance is recorded |
 | Tests | Source tests cover product truth, chart invariants, model scale, and local persistence; `test:e2e` and `test:theme` are explicit browser gates |
 
 ## Where the fuller detail lives

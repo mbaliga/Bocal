@@ -1,4 +1,4 @@
-# Third-party notices — Bocal Android 0.6
+# Third-party notices — Bocal Android
 
 ## saxophone alto
 
@@ -18,7 +18,11 @@ https://creativecommons.org/licenses/by/4.0/
 
 ## Three.js runtime
 
-Bocal packages local Three.js ES modules and official example loaders/controls. The packaged Three.js module identifies the code as MIT-licensed. License text: https://opensource.org/license/mit/.
+three.js, with its official example loaders and controls, is compiled into the web bundle (`app.html`). MIT.
+
+## React, Lucide icons, Geist fonts
+
+React (MIT), Lucide icons (ISC, parts MIT) and Geist / Geist Mono (SIL OFL 1.1) are compiled into the same bundle. The full notices for these and three.js are shown in the app: Settings, Credits, Open-source licences (`web-source/app/open-source-notices.ts`).
 
 ## Excluded on licence grounds
 

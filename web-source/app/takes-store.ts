@@ -149,9 +149,10 @@ function blobToBase64(blob: Blob): Promise<string> {
   });
 }
 /** Native acceptance is not disk completion. The system picker reports the final result.
+ * True means the export started; false means it failed and the page has said so.
  * Never use a blob-download fallback in Android: that path is a silent no-op.
  */
-export async function saveOrShareFile(file: File): Promise<void> {
+export async function saveOrShareFile(file: File): Promise<boolean> {
   try {
     const host = typeof window !== "undefined" ? window.bocalHost : undefined;
     if (host) {
@@ -159,13 +160,16 @@ export async function saveOrShareFile(file: File): Promise<void> {
       if (file.size > MAX_NATIVE_EXPORT_BYTES) throw new Error("This export exceeds the 32 MiB Android transfer limit. Use a shorter recording.");
       const base64 = await blobToBase64(file);
       if (!host.saveFile(file.name, file.type || "application/octet-stream", base64)) throw new Error("Export could not start. Finish any open save dialog, then retry.");
-      return;
+      return true;
     }
     const url = URL.createObjectURL(file);
     const link = document.createElement("a"); link.href = url; link.download = file.name; link.style.display = "none";
     try { document.body.appendChild(link); link.click(); }
     finally { link.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); }
-  } catch (error) { reportRuntimeStatus(error instanceof Error ? error.message : "Export failed. Your original recording has not been deleted."); }
+    return true;
+  } catch (error) { reportRuntimeStatus(error instanceof Error ? error.message : "Export failed. Your original recording has not been deleted.");
+    return false;
+  }
 }
 export function extensionForMime(mime: string): string {
   const type = mime.toLowerCase();

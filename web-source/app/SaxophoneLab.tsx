@@ -637,8 +637,8 @@ function SaxFingeringLab({
             Fingerings for your {instrument.shortName.toLowerCase()}, shown on an alto. Soprano, alto, tenor and
             baritone read the same written note off the same grip, so the fingerings below are correct for your horn
             — but the 3D model, photos and sound you see and hear here are an alto&apos;s, because that is the only
-            saxophone Bocal has a licensed model for. The standard written range (B♭3 to F♯6) is checked on alto —
-            those fingerings and alternates can feel or respond differently on {instrument.shortName.toLowerCase()}.
+            saxophone Bocal has a licensed model for. The standard written range (B♭3 to F♯6) follows published references
+            for alto and no teacher has reviewed it yet — those fingerings and alternates can feel or respond differently on {instrument.shortName.toLowerCase()}.
             The altissimo notes (G6 to C7) are unverified for every horn, alto included — see the badge on those
             fingerings.
             {isBari &&

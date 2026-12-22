@@ -22,7 +22,7 @@ defensively as `window.bocalHost?.…`:
   background to the page's light/dark theme.
 - `setKeepAwake(on)` -- toggles `FLAG_KEEP_SCREEN_ON` while the tuner,
   metronome or drone is running.
-- `saveFile(name, mime, base64)` -- writes into `MediaStore` Downloads; the
+- `saveFile(name, mime, base64)` -- opens Android's own Save As screen; the
   web app falls back to its `<a download>` path when this bridge is absent
   (i.e. in a regular browser).
 - `openExternal(url)` -- opens `http(s)` URLs in the system browser (model

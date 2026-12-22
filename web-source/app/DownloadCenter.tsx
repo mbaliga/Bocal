@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useModalFocus } from "./useModalFocus";
 import "./styles/settings-sheet.css";
+import { isPlayerBuild } from "./player-build";
+import { OPEN_SOURCE_NOTICES } from "./open-source-notices";
 import { collectDisplayCheck, formatDisplayCheck } from "./displayCheck";
 import {
   ArrowRight,
@@ -59,7 +61,12 @@ export function DownloadCenter({
     { instrument: "Soprano saxophone", status: "No acceptable source yet · commission", tone: "blocked" },
   ];
   const modalRef = useModalFocus<HTMLDivElement>();
+  const [licencesOpen, setLicencesOpen] = useState(false);
   const [developerOpen, setDeveloperOpen] = useState(false);
+  // Project notes (model candidates, the handoff file, release status) are for
+  // the working preview. The Android app and the hosted site ship to players:
+  // there the handoff link has no file behind it and the rest is not theirs.
+  const [showProjectNotes] = useState(() => !isPlayerBuild());
   return (
     <div className="download-overlay" role="presentation" ref={modalRef}>
       <section className="download-dialog" role="dialog" aria-modal="true" aria-labelledby="download-title">
@@ -107,12 +114,19 @@ export function DownloadCenter({
           <p className="model-credit-note">
             3D models: <strong>&quot;saxophone alto&quot;</strong> by ANDRIANIAINAToky and <strong>&quot;Oboe - Howarth Conservatoire S20C (Instrument)&quot;</strong> by WarderiiK, both <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Bocal optimized the files for mobile and changes runtime materials; no endorsement is implied.
           </p>
+          <details className="settings-licences" onToggle={(event) => setLicencesOpen(event.currentTarget.open)}>
+            <summary>Open-source licences</summary>
+            {licencesOpen && OPEN_SOURCE_NOTICES.map((notice) => (
+              <section key={notice.name}><strong>{notice.name}</strong> <span>{notice.licence}</span><pre>{notice.text}</pre></section>
+            ))}
+          </details>
         </section>
         {/* Rendered only while open, so its links and buttons are not in the
             dialog's Tab order (or the focus trap) while it is closed. */}
         <details className="settings-developer" onToggle={(event) => setDeveloperOpen(event.currentTarget.open)}>
           <summary>For developers</summary>
           {developerOpen && <>
+          {showProjectNotes && <>
           <section className="model-source-panel" aria-labelledby="model-source-title">
             <header><div><strong id="model-source-title">Educational model sourcing</strong><p>Only models with usable rights and player-checked keywork will enter the learning lab.</p></div><span>{modelSources.filter((item) => item.tone === "ready").length} integrated</span></header>
             <div className="model-source-list">
@@ -137,6 +151,7 @@ export function DownloadCenter({
             <Smartphone size={18} />
             <div><strong>Android release promotion is pending.</strong><p>A current artifact will appear here only after release signing, installation, cold launch, and physical-device audio checks pass.</p></div>
           </div>
+          </>}
           <DisplayCheck />
           </>}
         </details>

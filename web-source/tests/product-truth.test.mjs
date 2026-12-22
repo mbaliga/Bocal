@@ -146,7 +146,7 @@ test("analysis exposes local waveform, spectrum, and take recording without fake
   assert.match(source, /Spectrum/);
   assert.match(source, /MediaRecorder/);
   assert.match(source, /doesn’t grade your tone/i);
-  assert.match(source, /stay in this browser/i);
+  assert.match(source, /recorded takes stay on this device/i);
 });
 
 test("harmonics view no longer claims tone quality (embouchure/reed) from partial cents drift", async () => {
@@ -230,4 +230,33 @@ test("the lab tab is named for what the chosen instrument actually has, never a 
   // names (Chart, Vocal, Strings) gave players several names for one place.
   assert.doesNotMatch(codeOnly, /return "(Chart|Vocal|Strings)"/);
   assert.match(source, /\{ id: "sax", label: "Lab"/);
+});
+
+test("Settings carries the licence notices of the open-source parts that ship", async () => {
+  const { OPEN_SOURCE_NOTICES } = await import("../app/open-source-notices.ts");
+  const settings = await readFile(new URL("../app/DownloadCenter.tsx", import.meta.url), "utf8");
+  assert.match(settings, /OPEN_SOURCE_NOTICES\.map/);
+  for (const [name, file] of [["React", "react"], ["three.js", "three"], ["Lucide icons", "lucide-react"]]) {
+    const shipped = (await readFile(new URL(`../node_modules/${file}/LICENSE`, import.meta.url), "utf8")).trim();
+    assert.equal(OPEN_SOURCE_NOTICES.find((notice) => notice.name === name)?.text, shipped, `${name}'s notice matches its package`);
+  }
+  assert.match(OPEN_SOURCE_NOTICES.find((notice) => notice.name.startsWith("Geist"))?.text ?? "", /SIL OPEN FONT LICENSE Version 1\.1/);
+});
+
+test("exports go through the shared save path, so none is a dead button in the Android app", async () => {
+  for (const name of ["PracticeTools.tsx", "AnalysisView.tsx", "VocalTakes.tsx", "TranscribePanel.tsx", "exercise-library.ts"]) {
+    const source = await readFile(new URL(`../app/${name}`, import.meta.url), "utf8");
+    assert.doesNotMatch(source, /\.download\s*=/, `${name} makes its own download link`);
+  }
+});
+
+test("project notes and planned instruments are hidden from the Android app and the hosted site", async () => {
+  const settings = await readFile(new URL("../app/DownloadCenter.tsx", import.meta.url), "utf8");
+  const picker = await readFile(new URL("../app/InstrumentExperience.tsx", import.meta.url), "utf8");
+  const build = await readFile(new URL("../app/player-build.ts", import.meta.url), "utf8");
+  assert.match(build, /window\.bocalHost/);
+  assert.match(build, /meta\[name="bocal-build"\]\[content="site"\]/);
+  assert.match(settings, /useState\(\(\) => !isPlayerBuild\(\)\)/);
+  assert.match(picker, /\{!isPlayerBuild\(\) && <OtherInstrumentCollection \/>\}/);
+  assert.match(settings, /\{showProjectNotes && <>/);
 });

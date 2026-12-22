@@ -38,6 +38,11 @@ jobs:
           node tests/reliability-e2e.mjs || status=1
           node tests/phone-landscape.mjs || status=1
           exit "$status"
+      - name: Build the static site and open it with the server off
+        run: |
+          npm run build:site
+          npm run test:site
+          node tests/store-screenshots.mjs
       - name: Verify packaging checker and standalone payload
         working-directory: .
         run: |
@@ -51,6 +56,12 @@ jobs:
           if-no-files-found: error
           retention-days: 1
           compression-level: 9
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bocal-web-site
+          path: web-source/site-dist/
+          if-no-files-found: error
+          retention-days: 7
       - name: Preserve security and browser evidence
         if: always()
         uses: actions/upload-artifact@v4

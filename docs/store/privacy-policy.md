@@ -2,11 +2,11 @@
 
 > **This is the working copy, not the hosted one.** The URL Play Console points at
 > is **https://asystemofcells.com/bocal/privacy**. Keep the two in sync by hand.
-> It describes the Play build (the `release` variant of `main` @ `f10ed32`), read on
-> 2026-11-04. Re-check it against the signed bundle you publish, and against
+> It describes the Play build (the `release` variant, versionCode 11), read on
+> 2026-12-22. Re-check it against the signed bundle you publish, and against
 > `play-console.md`: the Data safety answers must agree with this page.
 
-**Last updated: 4 November 2026**
+**Last updated: 22 December 2026**
 
 Bocal is a music practice app for woodwinds, harmonica, guitar and vocals (package
 `com.asoc.bocal`), made by A System of Cells. It listens to you play or sing, so this policy
@@ -85,15 +85,26 @@ from Android backup and deleted when you uninstall Bocal. Anyone who can see you
 screen can see what a widget shows, so remove the widget if you'd rather they didn't.
 Nothing about the widgets is sent off your device.
 
+**Practice totals other apps can read, if you allow it.** Bocal keeps two totals for each
+hour in its private storage: the minutes you practised and the number of sessions you
+started. Another app on your phone, such as Ebbflow (also made by A System of Cells), can
+read those two totals, but only after Android asks you and you allow it ("read your
+practice in Bocal"). You can take that back at any time in Android's settings, under that
+app's permissions. The totals hold no instruments, pieces, notes, scores or recordings, and
+an app that reads them handles its copy under its own privacy policy. Deleting an entry
+from the practice log does not change totals already kept; clearing Bocal's storage or
+uninstalling removes them.
+
 ## What is sent off your device, and to whom
 
 **Nothing, by Bocal.** The app has no internet permission, loads nothing from the web, and
-contains no analytics or advertising code.
+contains no analytics or advertising code. The practice totals above stay on the phone when
+another app you allowed reads them.
 
 A few things you tap hand over to another app, which then has its own policy:
 
 - A credit or source link opens in your browser or another app (the sites linked are
-  sketchfab.com, creativecommons.org, cgtrader.com, yamaha.com and legere.com).
+  sketchfab.com, creativecommons.org, yamaha.com and legere.com).
 - The Privacy policy link in Settings, and in the first-run guide, opens this page
   (asystemofcells.com/bocal/privacy) in your browser.
 - If your Android System WebView is too old or cannot be read, Bocal shows a screen whose

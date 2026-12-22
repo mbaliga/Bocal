@@ -21,7 +21,7 @@ as part of the live product.
 | `web-standalone/` | TypeScript/Vite standalone app. `dist/` is the ready-to-host static build (serve over HTTPS — microphone access requires it). |
 | `web-source/` | Next.js/vinext hosted-Sites variant, including the client-only 3D loading boundary. |
 | `web-source-v6/` | Later, divergent iteration of `web-source`. Not a drop-in replacement — see [The v6 source](#the-v6-source). |
-| `android/` | Android WebView shell (version 0.6.0, versionCode 7) hosting `web-source`'s app verbatim — see [Android and model licensing](#android-and-model-licensing). |
+| `android/` | Android WebView shell (1.0.0-rc.1) hosting `web-source`'s app verbatim — see [Android and model licensing](#android-and-model-licensing). |
 | `models/` | 35 original educational woodwind GLBs, plus catalog, generator and validator. |
 | `research/` | 84-row TonalEnergy parity matrix, 10 personas × 5 workflows, source ledger, baseline delta. |
 | `docs/` | Product handoff (MD/DOCX/PDF), saxophone validation and parity spec, alto 3D model brief, music-learning baseline. |
@@ -37,6 +37,8 @@ cd web-source
 npm ci
 npm run dev
 ```
+
+To host it as a website, see [`HOSTING.md`](HOSTING.md) (`npm run build:site`).
 
 Run the standalone build and its browser gates before packaging Android:
 
@@ -69,11 +71,9 @@ standalone build no longer holds — 0.5 replaced those assets entirely.
 
 **Not verified:**
 
-- **No signed release APK/AAB is included.** CI produces a debug APK on pushes, but
-  a Play-acceptable signed AAB requires the upload-keystore secrets named in
-  `android/README.md`. The release workflow now fails closed without those secrets
-  and verifies the signed AAB when they are configured. `android/build-apk.sh`,
-  `verify-apk.sh` and `device-release-check.sh` document the remaining device pass.
+- **No signed release APK/AAB is committed.** The release workflow builds and verifies a
+  signed AAB from the upload-keystore secrets named in `android/README.md`, and fails
+  without them. `android/DEVICE_CHECKS.md` is the remaining pass on a phone.
 - **The 35 in-house 3D models are educational reference geometry, not repair or CAD
   models.** Only the alto saxophone has a core note map. Other instruments expose
   recognizable parts and controls but must not be presented as certified fingering

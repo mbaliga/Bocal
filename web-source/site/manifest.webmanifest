@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Bocal: Tuner and Practice",
+  "short_name": "Bocal",
+  "description": "A tuner and practice room for woodwinds, harmonica, guitar and voice. Works offline; nothing you play is uploaded.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#060607",
+  "theme_color": "#060607",
+  "categories": ["music", "education"],
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

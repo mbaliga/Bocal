@@ -552,7 +552,7 @@ export function AnalysisView({
             <button disabled={!active || finishing || (!recording && !canAdd)} className={recording ? "recording" : ""} onClick={toggleRecording}>{recording ? <Square size={15} fill="currentColor" /> : <span className="record-dot" />}{finishing ? "Finishing take..." : recording ? "Finish take" : "Record take"}</button>
           </div>
           {message && <p className="error-copy" role="status">{message}</p>}
-          <p className="local-note"><LockKeyhole size={13} /> Live audio and recorded takes stay in this browser unless you download them.</p>
+          <p className="local-note"><LockKeyhole size={13} /> Live audio and recorded takes stay on this device unless you export them.</p>
           <p className="local-note">Takes stop after 10 minutes or at the recording size limit. Existing recordings are never removed automatically.</p>
         </section>
         <aside className="analysis-side">

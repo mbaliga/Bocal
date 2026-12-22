@@ -1,5 +1,6 @@
 "use client";
 
+import { isPlayerBuild } from "./player-build";
 import {
   ArrowLeft,
   ArrowRight,
@@ -370,7 +371,8 @@ export function InstrumentPickerExperience({
           <button onClick={onClose} aria-label="Close instrument selection"><X size={20} /></button>
         </header>
         <InstrumentGallerySections focusedId={focusedId} selectedId={selectedId} onFocus={setFocusedId} />
-        <OtherInstrumentCollection />
+        {/* A list of instruments Bocal does not have is a "coming soon" page to a player. */}
+        {!isPlayerBuild() && <OtherInstrumentCollection />}
         <footer className="experience-footer">
           <div><small>{focused.family}</small><strong>{focused.name} · {pitchPhrase(focused.pitch)}</strong><span>{focused.status}</span></div>
           {focused.availableId ? (
@@ -538,7 +540,7 @@ export function OnboardingGuide({
         )}
         {step === 3 && (
           <div className="onboarding-scene privacy-onboarding-scene">
-            <div className="onboarding-copy"><span><LockKeyhole size={17} /> Your data</span><h3>Nothing leaves your device.</h3><p>Pitch readings, practice time and scores stay in this browser. You don’t need an account.</p><p><a href="https://asystemofcells.com/bocal/privacy" target="_blank" rel="noreferrer">Read the privacy policy</a></p></div>
+            <div className="onboarding-copy"><span><LockKeyhole size={17} /> Your data</span><h3>Nothing leaves your device.</h3><p>Pitch readings, practice time and scores stay on this device. You don’t need an account.</p><p><a href="https://asystemofcells.com/bocal/privacy" target="_blank" rel="noreferrer">Read the privacy policy</a></p></div>
             <div className="onboarding-proof-grid">
               <span className="proof-tune"><Crosshair size={18} /><i>LIVE PITCH</i><strong>Tune</strong><small>Settle on the note instead of chasing the needle.</small><b>±5¢ target</b></span>
               <span className="proof-practice"><Music2 size={18} /><i>YOUR SESSION</i><strong>Practice</strong><small>Build a focused set and keep a simple local history.</small><b>15 min plan</b></span>

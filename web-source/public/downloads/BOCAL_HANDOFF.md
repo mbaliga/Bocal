@@ -1,8 +1,8 @@
 # Bocal product and engineering handoff
 
 **Version:** 2.1
-**Date:** 18 September 2026
-**Status:** Active release candidate for the web surface; Android release and teacher review are still pending
+**Date:** 22 December 2026
+**Status:** Active release candidate for the web surface; Android device acceptance and teacher review are still pending
 **Current public instruments:** Thirteen — see the table in §2. Nine woodwinds (alto/tenor/soprano/baritone saxophone, oboe, cor anglais, flute, clarinet, bassoon), two harmonicas (diatonic and chromatic), guitar and Vocal.
 **Product principle:** local-first, educationally honest, usable in one or two taps during real practice
 
@@ -91,7 +91,7 @@ exhaustive — see the source and regression tests named below for the current d
 - Takes recorded in Analyze use local IndexedDB persistence when available and fall
   back to session-only storage when it is not; they are never uploaded.
 - The Android shell is a WebView wrapper over this web build (`MainActivity` →
-  `WebAppScreen`), not a native Kotlin/Compose UI; no signed release build exists yet.
+  `WebAppScreen`), not a native Kotlin/Compose UI; a signed release bundle was built in CI on 9 December 2026; no physical-device acceptance is recorded.
 
 ## 5. Technical architecture
 
@@ -103,8 +103,8 @@ exhaustive — see the source and regression tests named below for the current d
   `WebAppScreen()`, a WebView loading this app's static build from
   `appassets.androidplatform.net` (so `getUserMedia` works without cleartext
   traffic). Compile/target SDK 37. Permissions: `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS`
-  (WebView audio capture) and `VIBRATE` only — no `INTERNET`. Two third-party glTF instrument models ship in
-  `android/app/src/main/assets/www/models` (alto sax, oboe); see
+  (WebView audio capture) and `VIBRATE` only — no `INTERNET`. Two third-party glTF instrument models ship,
+  inlined in `app.html` (alto sax, oboe); see
   `android/THIRD_PARTY_NOTICES.md` and `android/MODEL_MANIFEST.md` for licensing.
   The earlier native Kotlin/Compose product surface was removed; the WebView shell
   is the only Android product surface.
@@ -115,7 +115,7 @@ exhaustive — see the source and regression tests named below for the current d
 
 ## 6. Release status
 
-No signed Android release build exists. `android/fastlane/` and `docs/store/`
+A signed Android release bundle was built in CI on 9 December 2026; nothing here records a store release. `android/fastlane/` and `docs/store/`
 describe the intended Play Store listing and privacy policy; both must be checked
 against the shipped bundle before store submission. The release workflow now fails
 closed when signing secrets are absent and verifies the resulting AAB signature.
@@ -158,7 +158,7 @@ beyond the initial page load.
 
 ## 9. Build, packaging and current release path
 
-No signed Android release build has been produced. The web app builds via
+The web app builds via
 `npm run build` (Next.js) and has a static "standalone" export path
 (`npm run preview:standalone`) that the Android WebView shell is meant to serve.
 `android/fastlane/` scaffolds a Play Store submission (title, short/full
