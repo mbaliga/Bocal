@@ -70,7 +70,7 @@ async function quit(page) {
   const ended = new Promise((resolve) => child.once("exit", resolve));
   if (platform === "windows") execFileSync("powershell", ["-NoProfile", "-Command", `(Get-Process -Id ${child.pid}).CloseMainWindow()`]);
   else if (platform === "linux") key("ctrl+q");
-  else execFileSync("xdotool", ["search", "--onlyvisible", "--name", "Bocal", "windowclose"]);
+  else key("alt+F4");
   const how = await Promise.race([ended, wait(10000).then(() => "stuck")]);
   assert.notEqual(how, "stuck", "the app closes when asked");
   await wait(1000);
