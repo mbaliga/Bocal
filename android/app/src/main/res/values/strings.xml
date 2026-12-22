@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">Bocal</string>
+    <string name="rhythm_feed_permission_label">read your practice in Bocal</string>
+    <string name="rhythm_feed_permission_description">Lets an app you choose, such as Ebbflow, read how much you practised and when. Only totals: no instruments, pieces or recordings.</string>
 </resources>

@@ -5,6 +5,9 @@
  * activity launch happens later on the UI thread. A launch failure there (e.g. no
  * browser available) surfaces only as a native Toast, never back to this return
  * value or a JS callback.
+ * rhythmPracticeEnded passes only a finished practice session's start and end
+ * (epoch ms) so the Android app can keep practice totals that an app the person
+ * allows, such as Ebbflow, may read on the phone. No instrument, piece or label.
  */
 export {};
 declare global {
@@ -14,6 +17,8 @@ declare global {
       setKeepAwake?(on: boolean): void;
       saveFile?(name: string, mime: string, base64: string): boolean;
       openExternal?(url: string): boolean;
+      /** Ends one practice session for the on-phone rhythm feed (only the two times cross). */
+      rhythmPracticeEnded?(startMs: number, endMs: number): boolean;
     };
     /**
      * Called by the Android shell when the system Back button is pressed.

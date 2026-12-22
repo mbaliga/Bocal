@@ -109,6 +109,30 @@ glTF models (alto sax, Howarth oboe) as base64 inside `app.html` — see
 model referenced in earlier drafts of this repository was CC-BY-NC-4.0 (no
 commercial use) and is not shipped.
 
+## Sharing with Ebbflow (rhythm feed)
+
+The Android app is a producer of `rhythm-feed/1` (the contract lives in
+`mbaliga/Shared-Libraries-asoc`, `docs/RHYTHM_FEED.md`), so another app the person
+chooses, such as Ebbflow, can see how much they practise and when.
+
+- **What is shared:** two totals per clock hour, `bocal.practice.minutes` (minutes
+  practised, split into the hours they fell in) and `bocal.sessions` (practice
+  sessions started in that hour). Nothing else: no instruments, pieces, notes,
+  labels, recordings or scores. A session is one entry in the practice log, sent
+  from the page as its start and end time only.
+- **On the phone only.** The totals sit in a small database in Bocal's own storage
+  and are served by a read-only `ContentProvider`. Nothing goes over the network.
+- **Nothing is read until the person allows it.** Bocal defines its own *dangerous*
+  permission, `<applicationId>.permission.READ_RHYTHM_FEED`; Android asks the person
+  in a system dialog when a reader wants it, and they can take it back in Settings.
+  This defines a permission for other apps; Bocal itself requests no new one.
+- An hour's totals are served only once that hour has ended. Deleting or editing an
+  entry in the practice log does not change totals already written.
+
+The producer code is vendored, unchanged, in
+`android/app/src/main/java/com/asystemofcells/rhythmfeed/` and must stay in sync
+with rhythm-feed 0.1.0.
+
 ## The v6 source
 
 `web-source-v6/` is the one part of the import that is not a subset of the 0.2
