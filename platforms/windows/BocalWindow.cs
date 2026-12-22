@@ -187,7 +187,11 @@ namespace Bocal
         {
             try
             {
-                using (var dialog = new SaveFileDialog { Title = "Save", FileName = name.Length > 0 ? name : "bocal-download", Filter = "All files (*.*)|*.*", OverwritePrompt = true, RestoreDirectory = true })
+                if (name.Length == 0) name = "bocal-download";
+                // With its type named, the file keeps its ending when it is given another name.
+                var ending = Path.GetExtension(name).TrimStart('.');
+                var kind = ending.Length > 0 ? ending.ToUpperInvariant() + " file (*." + ending + ")|*." + ending + "|" : "";
+                using (var dialog = new SaveFileDialog { Title = "Save", FileName = name, DefaultExt = ending, Filter = kind + "All files (*.*)|*.*", OverwritePrompt = true, RestoreDirectory = true })
                 {
                     if (dialog.ShowDialog(this) == DialogResult.OK)
                     {
