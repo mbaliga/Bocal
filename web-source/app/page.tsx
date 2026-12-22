@@ -27,6 +27,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnalysisView } from "./AnalysisView";
 import { ArcDock } from "./ArcDock";
 import { dockShape } from "./arc-dock-geometry";
+import { revealSection } from "./context-scroll";
+import { HOST_OPEN_EVENT, SESSIONS_EVENT, hostDestination, useWidgetSnapshotPublisher, type HostDestination } from "./widget-snapshot";
 import {
   contextKeyFor,
   contextSeatsFor,
@@ -359,6 +361,7 @@ export default function Home() {
         const existing = JSON.parse(localStorage.getItem(SESSIONS_STORAGE_KEY) ?? "[]");
         existing.unshift({ date: new Date().toISOString(), seconds: sessionSeconds });
         localStorage.setItem(SESSIONS_STORAGE_KEY, JSON.stringify(existing.slice(0, 30)));
+        window.dispatchEvent(new Event(SESSIONS_EVENT));
       } catch {
         // Device-local history is an enhancement; the session still works without it.
       }
@@ -394,8 +397,11 @@ export default function Home() {
   // Each workspace opens at its top. Without this, leaving a long page and
   // coming back kept the old scroll offset, so a workspace could open part
   // way down with its main controls off screen.
+  // Exception: a home-screen widget that asked for one section of the page.
+  const landOnSectionRef = useRef(false);
   useEffect(() => {
-    window.scrollTo(0, 0);
+    if (landOnSectionRef.current) landOnSectionRef.current = false;
+    else window.scrollTo(0, 0);
   }, [mode]);
 
   // Android Back (WebAppScreen.kt calls window.bocalBack): close the open
@@ -417,6 +423,36 @@ export default function Home() {
     window.bocalBack = () => backRef.current();
     return () => {
       delete window.bocalBack;
+    };
+  }, []);
+
+  // The Android home-screen widgets: keep their summary current, and open the
+  // workspace a widget was tapped for. The shell holds the request until the
+  // page takes it, so a cold start and a tap on a running app both land here.
+  useWidgetSnapshotPublisher({
+    instrumentId,
+    labLabel: navLabelFor("sax"),
+    referenceHz,
+    temperament: TEMPERAMENT_PROFILES[temperament]?.label ?? TEMPERAMENT_PROFILES.equal.label,
+  });
+  const openDestinationRef = useRef<(destination: HostDestination) => void>(() => {});
+  useEffect(() => {
+    openDestinationRef.current = (destination) => {
+      landOnSectionRef.current = Boolean(destination.section) && destination.mode !== mode;
+      selectMode(destination.mode);
+      if (destination.section) revealSection(destination.section, { focus: true });
+    };
+  });
+  useEffect(() => {
+    const take = () => {
+      const destination = hostDestination(window.bocalHost?.takeOpenRequest?.());
+      if (destination) openDestinationRef.current(destination);
+    };
+    window.addEventListener(HOST_OPEN_EVENT, take);
+    const timer = window.setTimeout(take, 0);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener(HOST_OPEN_EVENT, take);
     };
   }, []);
 

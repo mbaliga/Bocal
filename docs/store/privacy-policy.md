@@ -75,6 +75,16 @@ take that the app cannot read is not listed and cannot be deleted in the app. Re
 everything is done with Android's Clear storage for Bocal, or by uninstalling. Neither removes
 files you exported.
 
+**Home-screen widgets.** If you place a Bocal widget on your home screen, it shows
+your practice minutes, the type, length and time of your newest practice-log entries
+(never their names or notes), your instrument and A4 reference, and the songs you have
+marked Studying with how far along you have marked them. Song titles stay hidden on
+each widget until you tap its eye to show them. Your launcher draws the widget from a
+short summary Bocal keeps in its private storage on your device, which is excluded
+from Android backup and deleted when you uninstall Bocal. Anyone who can see your home
+screen can see what a widget shows, so remove the widget if you'd rather they didn't.
+Nothing about the widgets is sent off your device.
+
 ## What is sent off your device, and to whom
 
 **Nothing, by Bocal.** The app has no internet permission, loads nothing from the web, and

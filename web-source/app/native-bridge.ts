@@ -8,6 +8,8 @@
  * rhythmPracticeEnded passes only a finished practice session's start and end
  * (epoch ms) so the Android app can keep practice totals that an app the person
  * allows, such as Ebbflow, may read on the phone. No instrument, piece or label.
+ * publishWidgetSnapshot and takeOpenRequest serve the Android home-screen
+ * widgets; widget-snapshot.ts is their only caller.
  */
 export {};
 declare global {
@@ -19,6 +21,10 @@ declare global {
       openExternal?(url: string): boolean;
       /** Ends one practice session for the on-phone rhythm feed (only the two times cross). */
       rhythmPracticeEnded?(startMs: number, endMs: number): boolean;
+      /** Hands the home-screen widgets a practice summary (see widget-snapshot.ts). False when the shell rejected it. */
+      publishWidgetSnapshot?(json: string): boolean;
+      /** The workspace a home-screen widget asked to open, handed over once; "" when there is none. */
+      takeOpenRequest?(): string;
     };
     /**
      * Called by the Android shell when the system Back button is pressed.

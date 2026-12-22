@@ -2699,3 +2699,8 @@ html[data-theme="light"] .rating-evidence strong { color: #1d1b1b; }
   .mobile-nav { height: 300px; }
   .instrument-experience { max-height: 640px; }
 }
+
+/* Sections a home-screen widget scrolls to (revealSection). The top bar floats
+   over the page on phones, so a section scrolled to the top of the screen would
+   land under it. This only offsets where the scroll stops. */
+[id^="ctx-"] { scroll-margin-top: 88px; }
