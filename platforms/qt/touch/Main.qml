@@ -8,8 +8,8 @@ import Lomiri.Components.Popups 1.3
 Window {
     id: window
     visible: true
-    width: 412
-    height: 860
+    width: 412 * pageScale
+    height: 860 * pageScale
     title: "Bocal"
     property bool light: false
     color: light ? "#f7f5ee" : "#060607"
