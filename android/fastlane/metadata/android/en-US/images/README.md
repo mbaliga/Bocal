@@ -1,28 +1,30 @@
 # images/
 
-Sizes and check commands: `Personal-Tracker/store/ASSET_SPECS.md`.
+Sizes: Play Console help, "Add preview assets" (support.google.com/googleplay/android-developer/answer/9866151).
 
-## Needed, none present yet
+## Present (draft)
 
-- `icon.png` 512x512 no alpha · `featureGraphic.png` 1024x500 no alpha
-- `phoneScreenshots/` — 2 to 8, 1080x1920, no alpha.
+- `icon.png` 512x512, from the Bocal logo.
+- `featureGraphic.png` 1024x500, RGB (no alpha): logo, wordmark, the store tagline and a phone showing the tuner.
+- `phoneScreenshots/` five 1080x2160 RGB PNGs (2:1, the most Play allows):
+  1. tuner, pitch locked (E5, +3 cents)
+  2. tuner reading with the calibration scale
+  3. the alto saxophone lab, key glow on the 3D model
+  4. Analyze, live waveform
+  5. metronome
 
-`screenshots/` at the repo root holds prototype captures. They are **prototype**
-shots, from the web build, and predate the current Android app. Do not upload them
-as store assets without checking each one still matches what ships.
+**These are browser captures, not device captures.** They are the current build's standalone web bundle
+(`npm run preview:standalone`) in headless Chromium at 360x720 CSS px, scale 3, with a synthetic 392 Hz
+tone as the microphone. The UI is the same code the Android shell hosts, but the Android WebView, system bars
+and fonts can differ. Replace them with device captures (`adb exec-out screencap -p`) before submitting if you
+want the strict version. Not captured: the Vocal stage (the instrument picker would not close in the script).
 
-## Shoot these
+## Rules for any image that goes in the listing
 
-1. The 3D instrument lab, rotated so the mechanism is legible.
-2. The tuner mid-note, with a real reading rather than a centred needle.
-3. A practice workflow in progress.
-
-⚠️ **Do not put a third-party 3D model in a store screenshot until its licence has
-been confirmed to permit it.** See `docs/store/play-console.md`. A store listing is
-publication, and some licences that allow use in an app still restrict promotional
-imagery.
-
-```sh
-adb exec-out screencap -p > shot.png
-magick shot.png -background black -alpha remove -alpha off phoneScreenshots/01.png
-```
+- A screenshot that shows the alto saxophone or the oboe model must carry the CC BY 4.0 credit in the
+  listing (the full description does; see `docs/store/play-console.md`).
+- Do not reuse the seven `bocal-*-cinematic.webp` instrument-picker images or their
+  `web-source/assets/source/*.png` masters: their source and licence are recorded nowhere. None of the
+  captures above show the picker.
+- Do not show the Settings model-sourcing list: it lists unshipped, paid and blocked candidates.
+- The older `screenshots/` at the repo root are prototype captures at an aspect ratio past Play's limit. Do not upload them.

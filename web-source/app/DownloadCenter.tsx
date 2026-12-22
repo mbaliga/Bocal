@@ -7,6 +7,7 @@ import {
   ArrowRight,
   Download,
   FileText,
+  LockKeyhole,
   MonitorSmartphone,
   Settings2,
   SlidersHorizontal,
@@ -96,6 +97,10 @@ export function DownloadCenter({
         <section className="settings-panel settings-pointer-only" aria-labelledby="keyboard-title">
           <div><SlidersHorizontal size={18} /><span><strong id="keyboard-title">Keyboard shortcuts</strong><p>Digits jump to a workspace, arrows switch between them. Press &quot;?&quot; any time to see the full list.</p></span></div>
           <button className="button secondary" onClick={onOpenKeyboardHelp}>View shortcuts</button>
+        </section>
+        <section className="settings-panel" aria-labelledby="privacy-title">
+          <div><LockKeyhole size={18} /><span><strong id="privacy-title">Privacy</strong><p>No account, no ads, no analytics. Your playing is analysed on this device and never uploaded.</p></span></div>
+          <a className="button secondary" href="https://asystemofcells.com/bocal/privacy" target="_blank" rel="noreferrer">Privacy policy</a>
         </section>
         <section className="settings-credits" aria-labelledby="credits-title">
           <strong id="credits-title">Credits</strong>
