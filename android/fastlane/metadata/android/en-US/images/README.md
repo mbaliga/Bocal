@@ -19,6 +19,11 @@ tone as the microphone. The UI is the same code the Android shell hosts, but the
 and fonts can differ. Replace them with device captures (`adb exec-out screencap -p`) before submitting if you
 want the strict version. Not captured: the Vocal stage (the instrument picker would not close in the script).
 
+**They show the phone navigation from before December 2026.** `node tests/store-screenshots.mjs` (after
+`npm run build:site`, in `web-source/`) draws the same five from the current build; every pull request
+run keeps them for three days in its `bocal-verification-evidence` download, under `store/`. Look at
+them, then copy them over the files in `phoneScreenshots/`.
+
 ## Rules for any image that goes in the listing
 
 - A screenshot that shows the alto saxophone or the oboe model must carry the CC BY 4.0 credit in the

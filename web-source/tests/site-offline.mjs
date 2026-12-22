@@ -63,9 +63,29 @@ try {
         if (digit === 2 && lab) {
           await page.locator("canvas").first().waitFor();
           await page.waitForTimeout(5000);
+          // The model is really drawn, not just an empty canvas: count the
+          // distinct colours in a picture of it.
+          const picture = (await page.locator("canvas").first().screenshot()).toString("base64");
+          const colours = await page.evaluate(async (data) => {
+            const image = new Image();
+            image.src = `data:image/png;base64,${data}`;
+            await image.decode();
+            const copy = document.createElement("canvas");
+            copy.width = 160; copy.height = 160;
+            const context = copy.getContext("2d");
+            context.drawImage(image, 0, 0, 160, 160);
+            const { data: pixels } = context.getImageData(0, 0, 160, 160);
+            const seen = new Set();
+            for (let i = 0; i < pixels.length; i += 4) seen.add(`${pixels[i] >> 4},${pixels[i + 1] >> 4},${pixels[i + 2] >> 4}`);
+            return seen.size;
+          }, picture);
+          assert.ok(colours > 40, `${size.name}: the ${instrument} model is drawn with the server off (${colours} colours)`);
+          console.log(`${size.name}: ${instrument} model drawn offline, ${colours} colours`);
         } else {
           await page.waitForTimeout(500);
         }
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        assert.ok(overflow <= 1, `${size.name}: ${instrument} workspace ${digit} is ${overflow}px too wide`);
         if (instrument === "alto-sax" || digit === 2) await page.screenshot({ path: path.join(evidence, `${size.name}-offline-${instrument}-${digit}.png`) });
       }
     }
@@ -78,6 +98,7 @@ try {
     await dialog.getByText("For developers").click();
     await dialog.getByText("Display check").waitFor();
     await dialog.getByText("Open-source licences").click();
+    await dialog.getByText("SIL OPEN FONT LICENSE Version 1.1").waitFor();
     assert.match(await dialog.locator(".settings-licences").innerText(), /Meta Platforms[\s\S]*SIL OPEN FONT LICENSE/);
     assert.equal(await dialog.getByText("Bocal handoff").count(), 0, "no project handoff on the public site");
     assert.equal(await dialog.getByText("Android release promotion is pending.").count(), 0, "no release placeholder on the public site");
