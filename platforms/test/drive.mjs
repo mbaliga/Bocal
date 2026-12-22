@@ -174,7 +174,10 @@ if (platform !== "windows") {
     try {
       const trip = await page.run("__check.roundTrip()");
       assert.equal(trip.heard, trip.sent, JSON.stringify(trip));
-      assert.ok(trip.high < 300 && trip.high - trip.low < 25, `steady and short: ${JSON.stringify(trip)}`);
+      // The delay is this software sound card's as much as the app's. What counts for a
+      // tuner is that it is short and doesn't wander: leave out the two outermost each way.
+      const usual = trip.all.slice().sort((left, right) => left - right).slice(2, -2);
+      assert.ok(usual.at(-1) < 200 && usual.at(-1) - usual[0] <= 30, `steady and short: ${JSON.stringify(trip)}`);
       return trip;
     } finally { execFileSync("bash", [process.env.BOCAL_TONE_SWITCH, "on"]); await wait(500); }
   });

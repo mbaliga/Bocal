@@ -194,7 +194,7 @@ window.__check = (() => {
       await context.close();
       const good = trips.filter((value) => value !== null).sort((left, right) => left - right);
       return {
-        sent: times, heard: good.length, low: Math.round(good[0]), middle: Math.round(good[good.length >> 1]), high: Math.round(good[good.length - 1]),
+        sent: times, heard: good.length, all: trips.map((value) => value === null ? null : Math.round(value)), low: Math.round(good[0]), middle: Math.round(good[good.length >> 1]), high: Math.round(good[good.length - 1]),
         sampleRate, baseLatency: Math.round(baseLatency * 1000), outputLatency: Math.round((outputLatency ?? 0) * 1000),
       };
     },

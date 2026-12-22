@@ -28,6 +28,19 @@ if (!after.includes('name="bocal-build" content="site"')) throw new Error("stage
 if (!after.includes("Content-Security-Policy")) throw new Error("stage-web: the page lost its content security policy");
 writeFileSync(page, after);
 
+// Ubuntu 24.04 (Chromium 102) and Ubuntu Touch (87) don't know the dvh unit:
+// without a vh line before it the whole declaration is dropped there.
+for (const name of readdirSync(path.join(to, "assets")).filter((file) => file.endsWith(".css"))) {
+  for (const [, body] of readFileSync(path.join(to, "assets", name), "utf8").matchAll(/\{([^{}]*)\}/g)) {
+    const seen = new Set();
+    for (const line of body.split(";")) {
+      const [property, value = ""] = line.split(/:(.*)/s);
+      if (!/\ddvh/.test(value)) seen.add(property.trim());
+      else if (!seen.has(property.trim())) throw new Error(`stage-web: ${line.trim()} in ${name} has no vh line before it`);
+    }
+  }
+}
+
 const files = readdirSync(to, { recursive: true }).filter((name) => statSync(path.join(to, name)).isFile());
 for (const need of [/^index\.html$/, /^compat\.js$/, /^assets[\\/].+\.js$/, /^models[\\/].+\.glb$/, /^images[\\/].+\.webp$/]) {
   if (!files.some((name) => need.test(name))) throw new Error(`stage-web: nothing matches ${need}`);
