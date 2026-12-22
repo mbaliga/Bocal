@@ -68,7 +68,7 @@ Window {
             function saveDone() { runJavaScript("window.__bocalShell.saveDone()") }
 
             // The engine forgets the scale when a page is loaded again.
-            onLoadingChanged: if (loadRequest.status === WebEngineLoadRequest.LoadSucceededStatus) zoomFactor = pageScale
+            onLoadingChanged: if (loadRequest.status === WebEngineView.LoadSucceededStatus) zoomFactor = pageScale
             onContextMenuRequested: request.accepted = true
             onNavigationRequested: request.action = String(request.url).indexOf("bocal://app/") === 0
                 ? WebEngineNavigationRequest.AcceptRequest : WebEngineNavigationRequest.IgnoreRequest

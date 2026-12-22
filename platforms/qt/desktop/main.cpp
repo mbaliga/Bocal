@@ -154,7 +154,7 @@ private:
         box.exec();
     }
 
-    QSettings m_settings;
+    QSettings m_settings{QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/bocal.conf"), QSettings::IniFormat};
     bocal::Host m_host{bocal::KeepAwake::Service::Desktop};
 };
 
