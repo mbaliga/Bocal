@@ -10,7 +10,10 @@ case "$1" in
     pulseaudio --check || pulseaudio --start --exit-idle-time=-1
     pactl load-module module-null-sink sink_name=room rate=48000 >/dev/null
     pactl set-default-sink room
-    pactl set-default-source room.monitor
+    # Chromium does not offer a sink's own monitor as a microphone, so give the
+    # room a proper one.
+    pactl load-module module-remap-source master=room.monitor source_name=microphone source_properties=device.description=Microphone >/dev/null
+    pactl set-default-source microphone
     "$0" on ;;
   on)
     (while :; do paplay "$state/tone.wav"; done) </dev/null >/dev/null 2>&1 &

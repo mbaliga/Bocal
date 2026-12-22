@@ -61,6 +61,7 @@ namespace Bocal
                     + " --host-resolver-rules=\"MAP * ~NOTFOUND\" --autoplay-policy=no-user-gesture-required"
                     + " --disable-features=msSmartScreenProtection",
                 AreBrowserExtensionsEnabled = false,
+                ScrollBarStyle = CoreWebView2ScrollbarStyle.FluentOverlay,
                 IsCustomCrashReportingEnabled = true, // crash dumps stay in the folder and are not sent
             };
             var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Data, "WebView2"), options);

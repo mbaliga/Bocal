@@ -34,6 +34,8 @@ window.__check = (() => {
     /** What the engine offers this page, and that nothing is left dead. */
     async facts() {
       await until(() => document.querySelector(".app-shell"), "the app");
+      // The guide opens a moment after the app on a first run.
+      await until(() => document.querySelector(".onboarding-overlay"), "the guide", 3000).catch(() => undefined);
       const gl = document.createElement("canvas").getContext("webgl2") || document.createElement("canvas").getContext("webgl");
       return {
         address: location.href, secure: isSecureContext, agent: navigator.userAgent,

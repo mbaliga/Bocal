@@ -42,7 +42,8 @@ void applyEngineFlags()
     // something slipped past the content policy and NoNetwork.
     QByteArray flags = qgetenv("QTWEBENGINE_CHROMIUM_FLAGS");
     flags += " --disable-background-networking --disable-component-update --disable-domain-reliability"
-             " --host-resolver-rules=\"MAP * ~NOTFOUND\" --autoplay-policy=no-user-gesture-required";
+             " --host-resolver-rules=\"MAP * ~NOTFOUND\" --autoplay-policy=no-user-gesture-required"
+             " --enable-features=OverlayScrollbar";
     qputenv("QTWEBENGINE_CHROMIUM_FLAGS", flags.trimmed());
 }
 

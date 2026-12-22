@@ -20,4 +20,6 @@ python3 "$here/screen-service.py" "$([ "$kind" = linux ] && echo desktop || echo
 node "$here/tone.mjs" "$work/tone.wav" "$TONE_HZ" 120
 "$here/sound.sh" start "$work/tone.wav"
 sleep 2
+# No graphics card on a build server: let the engine draw 3D in software.
+export QTWEBENGINE_CHROMIUM_FLAGS="--ignore-gpu-blocklist"
 node "$here/drive.mjs" "$kind" "$TONE_HZ" "$here/../../qa/reports/platforms" "$app"

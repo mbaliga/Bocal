@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../../qa/reports/platforms"
 magick=montage; command -v montage >/dev/null || magick="magick montage"
-files=(); while IFS= read -r file; do files+=("$file"); done < <(ls ./*.png | sort -V)
+files=(); while IFS= read -r file; do files+=("$file"); done < <(ls ./*.png | sort -V | head -24)
 $magick "${files[@]}" -geometry "${CELL:-420x420}>+6+6" -tile 4x -background '#777' -quality "${QUALITY:-60}" sheet.jpg
 printf '%s\n' "${files[@]}"
 echo "SHEET-BEGIN $1"
