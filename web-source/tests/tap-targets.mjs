@@ -137,7 +137,7 @@ try {
         const views = ["first"];
         for (const view of views) {
           if (view === "second") {
-            const idle = page.locator('.dock-pill button[aria-pressed="false"]');
+            const idle = page.locator('.arc-seg button[aria-pressed="false"]');
             if (await idle.count() === 0) continue;
             await idle.first().click();
             await page.waitForTimeout(digit === 2 ? 1500 : 400);
@@ -154,7 +154,7 @@ try {
             failures.push({ where: label, el: f.el, size: `${f.w}x${f.h}`, reasons: f.reasons });
           }
           if (view === "second") {
-            await page.locator('.dock-pill button[aria-pressed="false"]').first().click().catch(() => undefined);
+            await page.locator('.arc-seg button[aria-pressed="false"]').first().click().catch(() => undefined);
             await page.waitForTimeout(200);
           }
         }

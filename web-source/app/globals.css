@@ -1330,28 +1330,6 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focu
   }
   .mobile-dock::before { content: ""; position: absolute; left: -6px; right: -6px; top: -64px; bottom: -8px; background: linear-gradient(180deg, rgba(6,6,7,0) 0%, rgba(6,6,7,.72) 20%, rgba(6,6,7,.97) 38%, var(--black) 55%); pointer-events: none; z-index: -1; }
 
-  .dock-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: -8px; padding: 0 2px; position: relative; z-index: 2; }
-  /* Side circles: raised mounds. */
-  .dock-side-button { flex: 0 0 auto; width: 46px; height: 46px; border-radius: 50%; border: 0; color: #a8acb6; display: grid; place-items: center; font-size: 0.75rem; font-weight: 700; cursor: pointer;
-    background: radial-gradient(circle at 40% 32%, var(--hy-srf3), var(--hy-srf2) 55%, var(--hy-groove));
-    box-shadow: inset 0 2px 2px var(--hy-rim2), inset 0 -4px 8px var(--hy-drk2), 0 2px 5px var(--hy-drk), 0 0 0 1px rgba(0,0,0,.2);
-    transition: transform .1s ease, box-shadow .1s ease; }
-  .dock-side-button:active { transform: translateY(2px); box-shadow: inset 0 2px 4px rgba(0,0,0,.5), 0 1px 3px var(--hy-drk); }
-  /* Instrument switch: recessed crater track, raised keycap segment. */
-  /* Arced instrument switch: a fixed 200x48-proportioned box so the SVG
-     curve stays undistorted, with buttons seated on the same Bezier. */
-  .dock-pill { position: relative; flex: 0 0 auto; width: 216px; height: 52px; border: 0; background: none; box-shadow: none; padding: 0; }
-  .pill-track { position: absolute; inset: 0; width: 100%; height: 100%;
-    filter: drop-shadow(0 2px 5px rgba(0,0,0,.5)); }
-  .dock-pill button { position: absolute; transform: translate(-50%, -50%) rotate(var(--tilt, 0deg));
-    border: 0; border-radius: 999px; padding: 7px 14px; font-size: 0.8125rem; font-weight: 650;
-    color: #8e929c; background: transparent; cursor: pointer; white-space: nowrap;
-    transition: color .2s ease, box-shadow .15s ease; }
-  .dock-pill button.is-active { color: var(--hy-cap-ink);
-    background: radial-gradient(circle at 40% 32%, var(--hy-cap-hi) 0%, var(--hy-cap) 60%, var(--hy-cap-lo) 100%);
-    box-shadow: inset 0 1px 1px rgba(255,255,255,.9), inset 0 -2px 4px rgba(0,0,0,.18), 0 2px 5px rgba(0,0,0,.55), 0 0 0 1px rgba(0,0,0,.3); }
-  .dock-pill button.is-active:active { transform: translate(-50%, calc(-50% + 1px)) rotate(var(--tilt, 0deg)); }
-
   /* The adopted landscape side-dock pins .mobile-nav with inset:50% and a
      translateY(-50%); position:relative alone leaves those in force and
      displaces the arc box out of flow, so reset them explicitly here. */
@@ -1362,7 +1340,7 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focu
   .arc-inner { position: absolute; inset: 0; }
   .arc-shape { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 20px 32px rgba(0,0,0,.72)) drop-shadow(0 5px 10px rgba(0,0,0,.55)); }
 
-  .mobile-nav.is-arc button { position: absolute; transform: translate(-50%, -50%) rotate(var(--tilt, 0deg)); width: auto; min-width: 44px; height: 42%; padding: 0 12px; border: 0; background: transparent; color: #83878f; border-radius: 999px; display: flex; align-items: center; justify-content: center; gap: 7px; font-size: 0.7812rem; font-weight: 650; cursor: pointer; transition: color 160ms ease; white-space: nowrap; }
+  .mobile-nav.is-arc button { position: absolute; left: var(--seat-left); top: var(--seat-top); transform: translate(-50%, -50%) rotate(var(--tilt, 0deg)); width: auto; min-width: 44px; height: 42%; padding: 0 12px; border: 0; background: transparent; color: #83878f; border-radius: 999px; display: flex; align-items: center; justify-content: center; gap: 7px; font-size: 0.7812rem; font-weight: 650; cursor: pointer; transition: color 160ms ease; white-space: nowrap; }
   /* Active tab: a raised keycap riding the curve. */
   .mobile-nav.is-arc button.is-active { color: var(--hy-cap-ink);
     background: radial-gradient(circle at 40% 32%, var(--hy-cap-hi) 0%, var(--hy-cap) 60%, var(--hy-cap-lo) 100%);
@@ -1422,12 +1400,6 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focu
   box-shadow: inset 0 1px 1px rgba(255,255,255,.14), inset 0 -2px 5px rgba(0,0,0,.35), 0 2px 5px rgba(0,0,0,.55), 0 0 0 1px rgba(0,0,0,.3);
 }
 
-/* IA fix: the dock's left lock circle is a privacy badge, not a control —
-   flatten it (inset, subdued) so only real buttons look raised/tappable. */
-@media (width<=680px) {
-  .dock-side-button.is-badge { background: #17191f; box-shadow: inset 0 2px 5px rgba(0,0,0,.55), inset 0 -1px 1px rgba(255,255,255,.05); color: #565b66; }
-}
-
 /* ============================================================
    Phone-class landscape: keep the arc anchored to the bottom edge.
    The adopted design turns the nav into a floating side dock for every
@@ -1443,9 +1415,6 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focu
   .side-rail { display: none; }
   .mobile-dock { max-width: 430px; bottom: 2px; }
   .mobile-dock::before { top: -44px; }
-  .dock-side-button { width: 40px; height: 40px; }
-  .dock-pill { width: 178px; height: 44px; }
-  .dock-pill button { padding: 6px 12px; font-size: 0.7812rem; }
   .mobile-nav.is-arc button { height: 44%; padding: 0 10px; font-size: 0.75rem; gap: 6px; }
   .content-wrap, .sax-lab-view { padding-bottom: 12px; }
 }
@@ -1456,16 +1425,14 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focu
    pointer/keyboard user expects and a touch user never sees.
    ============================================================ */
 @media (hover: hover) and (pointer: fine) {
-  .mobile-nav.is-arc button:not(.is-active):hover,
-  .dock-pill button:not(.is-active):hover { color: var(--ink); }
-  .dock-side-button:hover { filter: brightness(1.15); }
+  .mobile-nav.is-arc button:not(.is-active):hover { color: var(--ink); }
   .rail-button:hover { background: #17171a; }
 }
 /* A visible, high-contrast focus ring on every dock control, drawn outside
    the keycap so it reads against both the bar and the page behind it. */
 .mobile-nav.is-arc button:focus-visible,
-.dock-pill button:focus-visible,
-.dock-side-button:focus-visible {
+.arc-seg button:focus-visible,
+.arc-fab:focus-visible {
   outline: 2px solid var(--cyan);
   outline-offset: 3px;
   border-radius: 999px;
@@ -1963,7 +1930,6 @@ html[data-theme="light"] .notation-switch button:not(.is-active), html[data-them
 @media (width<=680px), (orientation: landscape) and (min-height: 200px) and (max-height: 520px) {
   html[data-theme="light"] .mobile-dock { --hy-srf: #ebe4da; --hy-srf2: #f4eee6; --hy-srf3: #fffefa; --hy-groove: #d8d0c5; --hy-rim: rgba(255,255,255,.96); --hy-rim2: rgba(255,255,255,.7); --hy-lip: rgba(255,255,255,.9); --hy-drk: rgba(83,65,48,.24); --hy-drk2: rgba(83,65,48,.14); --hy-cap-hi: #fffefa; --hy-cap: #f0eade; --hy-cap-lo: #d0c4b1; --hy-cap-ink: #2d2825; }
   html[data-theme="light"] .mobile-dock::before { background: linear-gradient(180deg, rgba(245,241,234,0) 0%, rgba(245,241,234,.72) 20%, rgba(245,241,234,.97) 38%, var(--black) 55%); }
-  html[data-theme="light"] .dock-side-button { color: #5b5552; }
 }
 
 /* ============================================================

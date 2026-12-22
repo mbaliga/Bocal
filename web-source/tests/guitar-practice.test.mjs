@@ -33,9 +33,12 @@ test("practice insights and song wishlist are evidence-based and local", async (
 
 test("the visual system keeps the mobile-derived arc dock on wide screens", async () => {
   const page = await read("../app/page.tsx");
+  const dock = await read("../app/ArcDock.tsx");
   const css = await read("../app/globals.css");
 
-  assert.match(page, /className="mobile-dock"/);
+  assert.match(page, /<ArcDock\b/);
+  assert.match(dock, /className=\{`mobile-dock arc-dock/);
+  assert.match(dock, /className="mobile-nav is-arc"/);
   assert.match(css, /\.mobile-nav button\.is-active/);
     assert.match(css, /@media \(min-width: 681px\)/);
   assert.match(css, /\.mobile-nav\.is-arc/);

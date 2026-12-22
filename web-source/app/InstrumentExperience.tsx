@@ -12,8 +12,10 @@ import {
   Wind,
   X,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useModalFocus } from "./useModalFocus";
+import "./styles/onboarding.css";
+import "./styles/picker-onboarding.css";
 import { INSTRUMENTS, type InstrumentId } from "./instruments";
 
 export const BOCAL_ONBOARDING_KEY = "bocal-onboarding-v2";
@@ -48,7 +50,7 @@ const WOODWIND_GALLERY_INSTRUMENTS: GalleryInstrument[] = [
     name: "Alto saxophone",
     family: "Saxophone family",
     pitch: "E♭",
-    status: "Full fingering lab",
+    status: "Tuner + 3D fingering lab",
     image: "/images/bocal-alto-sax-cinematic.webp",
     imagePosition: "58% center",
     gradient: "linear-gradient(160deg, #4e210d, #121018 72%)",
@@ -59,7 +61,7 @@ const WOODWIND_GALLERY_INSTRUMENTS: GalleryInstrument[] = [
     name: "Oboe",
     family: "Double reed",
     pitch: "C",
-    status: "Anatomy preview",
+    status: "Tuner + 3D anatomy model",
     image: "/images/bocal-oboe-cinematic.webp",
     imagePosition: "66% center",
     gradient: "linear-gradient(160deg, #241645, #081716 72%)",
@@ -70,16 +72,16 @@ const WOODWIND_GALLERY_INSTRUMENTS: GalleryInstrument[] = [
     name: "Cor anglais",
     family: "Double reed",
     pitch: "F",
-    status: "Anatomy preview · shown on the oboe model",
+    status: "Tuner + 3D anatomy model · shown on the oboe",
     gradient: "linear-gradient(160deg, #180e30, #04100f 72%)",
     availableId: "cor-anglais",
   },
-  { id: "tenor-sax", name: "Tenor saxophone", family: "Saxophone family", pitch: "B♭", status: "Fingering trainer · shown on an alto", image: "/images/bocal-tenor-sax-cinematic.webp", imagePosition: "57% center", gradient: "linear-gradient(160deg, #672d19, #231116)", availableId: "tenor-sax" },
-  { id: "soprano-sax", name: "Soprano saxophone", family: "Saxophone family", pitch: "B♭", status: "Fingering trainer · shown on an alto", image: "/images/bocal-soprano-sax-cinematic.webp", imagePosition: "55% center", gradient: "linear-gradient(160deg, #153a48, #0d1821)", availableId: "soprano-sax" },
-  { id: "bari-sax", name: "Baritone saxophone", family: "Saxophone family", pitch: "E♭", status: "Fingering trainer · shown on an alto, no low A", gradient: "linear-gradient(160deg, #4a2a12, #1b1410)", availableId: "bari-sax" },
-  { id: "flute", name: "Flute", family: "Air reed", pitch: "C", status: "Fingering chart · no 3D model yet", image: "/images/bocal-flute-cinematic.webp", imagePosition: "54% center", gradient: "linear-gradient(160deg, #5b6573, #181c24)", availableId: "flute" },
-  { id: "bassoon", name: "Bassoon", family: "Double reed", pitch: "C", status: "Fingering chart · no 3D model yet", image: "/images/bocal-bassoon-cinematic.webp", imagePosition: "61% center", gradient: "linear-gradient(160deg, #5b281e, #1d1112)", availableId: "bassoon" },
-  { id: "clarinet", name: "Clarinet", family: "Single reed", pitch: "B♭", status: "Fingering chart · 3D model not licensed", image: "/images/bocal-clarinet-cinematic.webp", imagePosition: "55% center", gradient: "linear-gradient(160deg, #293652, #12121c)", availableId: "clarinet" },
+  { id: "tenor-sax", name: "Tenor saxophone", family: "Saxophone family", pitch: "B♭", status: "Tuner + fingering trainer · shown on an alto", image: "/images/bocal-tenor-sax-cinematic.webp", imagePosition: "57% center", gradient: "linear-gradient(160deg, #672d19, #231116)", availableId: "tenor-sax" },
+  { id: "soprano-sax", name: "Soprano saxophone", family: "Saxophone family", pitch: "B♭", status: "Tuner + fingering trainer · shown on an alto", image: "/images/bocal-soprano-sax-cinematic.webp", imagePosition: "55% center", gradient: "linear-gradient(160deg, #153a48, #0d1821)", availableId: "soprano-sax" },
+  { id: "bari-sax", name: "Baritone saxophone", family: "Saxophone family", pitch: "E♭", status: "Tuner + fingering trainer · shown on an alto, without low A", gradient: "linear-gradient(160deg, #4a2a12, #1b1410)", availableId: "bari-sax" },
+  { id: "flute", name: "Flute", family: "Air reed", pitch: "C", status: "Tuner + fingering chart · no 3D model yet", image: "/images/bocal-flute-cinematic.webp", imagePosition: "54% center", gradient: "linear-gradient(160deg, #5b6573, #181c24)", availableId: "flute" },
+  { id: "bassoon", name: "Bassoon", family: "Double reed", pitch: "C", status: "Tuner + fingering chart · no 3D model yet", image: "/images/bocal-bassoon-cinematic.webp", imagePosition: "61% center", gradient: "linear-gradient(160deg, #5b281e, #1d1112)", availableId: "bassoon" },
+  { id: "clarinet", name: "Clarinet", family: "Single reed", pitch: "B♭", status: "Tuner + fingering chart · no 3D model yet", image: "/images/bocal-clarinet-cinematic.webp", imagePosition: "55% center", gradient: "linear-gradient(160deg, #293652, #12121c)", availableId: "clarinet" },
 ];
 
 // Guitar is a different instrument family from the woodwind gallery above
@@ -121,7 +123,7 @@ const FREE_REED_GALLERY_INSTRUMENTS: GalleryInstrument[] = [
     name: "Diatonic harmonica",
     family: "Free reed",
     pitch: "12 keys",
-    status: "Hole chart · computed, not teacher-reviewed",
+    status: "Tuner + hole chart · computed, not teacher-reviewed",
     image: "/images/bocal-mouth-organ-cinematic.jpg",
     imagePosition: "60% center",
     gradient: "linear-gradient(160deg, #3d3a1a, #14130c 72%)",
@@ -132,7 +134,7 @@ const FREE_REED_GALLERY_INSTRUMENTS: GalleryInstrument[] = [
     name: "Chromatic harmonica",
     family: "Free reed",
     pitch: "C",
-    status: "Hole chart with slide · computed, not teacher-reviewed",
+    status: "Tuner + hole chart with slide · computed, not teacher-reviewed",
     image: "/images/bocal-mouth-organ-cinematic.jpg",
     imagePosition: "60% center",
     gradient: "linear-gradient(160deg, #2c3a40, #0e1417 72%)",
@@ -154,6 +156,16 @@ const OTHER_INSTRUMENTS: OtherInstrument[] = [
   { id: "percussion", name: "Percussion", family: "Mallets · drums · hand percussion", status: "Practice tools planned", gradient: "linear-gradient(145deg, #6c253e, #221018 70%)", art: "percussion" },
   { id: "electronic", name: "Electronic & MIDI", family: "Controllers · wind synths · modular", status: "Profile research in progress", gradient: "linear-gradient(145deg, #0b5555, #0b2025 70%)", art: "electronic" },
 ];
+
+/**
+ * The key as a player reads it: a bare "C" or "E♭" on its own did not say
+ * that it was the instrument's key.
+ */
+function pitchPhrase(pitch: string): string {
+  if (pitch === "C") return "Concert pitch";
+  if (/keys$/.test(pitch)) return `Comes in ${pitch}`;
+  return `In ${pitch}`;
+}
 
 function useEscape(open: boolean, close: () => void) {
   useEffect(() => {
@@ -204,7 +216,7 @@ function InstrumentPanelDeck({
             <span className="instrument-panel-number">{String(index + 1).padStart(2, "0")}</span>
             {!item.image && <span className="instrument-ghost" aria-hidden="true"><i /><b /></span>}
             <span className="instrument-panel-copy">
-              <small>{item.family} · {item.pitch}</small>
+              <small>{item.family} · {pitchPhrase(item.pitch)}</small>
               <strong>{item.name}</strong>
               <em>{item.status}</em>
             </span>
@@ -223,23 +235,78 @@ const GALLERY_SECTIONS: { id: string; label: string; items: GalleryInstrument[];
   { id: "vocal", label: "Vocal", items: VOCAL_GALLERY_INSTRUMENTS, ariaLabel: "Vocal instruments" },
 ];
 
+// Matches the .55s flex transition on .instrument-panel in globals.css.
+const CARD_WIDEN_MS = 600;
+
+function deckInlinePadding(deck: HTMLElement) {
+  const style = getComputedStyle(deck);
+  return { start: parseFloat(style.paddingLeft) || 0, end: parseFloat(style.paddingRight) || 0 };
+}
+
+function cardFitsInDeck(card: HTMLElement) {
+  const deck = card.parentElement;
+  if (!deck) return true;
+  const deckBox = deck.getBoundingClientRect();
+  const cardBox = card.getBoundingClientRect();
+  const pad = deckInlinePadding(deck);
+  return cardBox.left >= deckBox.left + pad.start - 1 && cardBox.right <= deckBox.right - pad.end + 1;
+}
+
+function alignCardToDeckStart(card: HTMLElement) {
+  const deck = card.parentElement;
+  if (!deck) return;
+  const offset = card.getBoundingClientRect().left - deck.getBoundingClientRect().left - deckInlinePadding(deck).start;
+  const max = deck.scrollWidth - deck.clientWidth;
+  deck.scrollLeft = Math.min(max, Math.max(0, deck.scrollLeft + offset));
+}
+
 // Shared by the instrument picker and the first onboarding step so both lay
 // the four decks out identically, each under its own heading.
 function InstrumentGallerySections({ focusedId, selectedId, onFocus }: { focusedId: string; selectedId: InstrumentId; onFocus: (id: string) => void }) {
-  // Bring the current instrument's card into view inside its (horizontally
-  // scrolling) deck on first paint, without moving the page vertically.
+  // Bring the current instrument's card fully into view inside its
+  // (horizontally scrolling) deck, lined up with the deck's start padding.
+  // Only the deck scrolls: scrollIntoView would also move the overlay.
+  // It runs before paint, on the next frame (after scroll snapping has
+  // settled) and on every resize until the person touches the gallery: an
+  // Android WebView can lay the page out wide first and then shrink to the
+  // phone width, which re-snapped the deck several cards along.
   const rootRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const alignSelected = () => root.querySelectorAll<HTMLElement>(".instrument-panel.is-selected").forEach(alignCardToDeckStart);
+    alignSelected();
+    let frame = requestAnimationFrame(alignSelected);
+    const onResize = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(alignSelected); };
+    const stopFollowing = () => window.removeEventListener("resize", onResize);
+    window.addEventListener("resize", onResize);
+    root.addEventListener("pointerdown", stopFollowing, { once: true });
+    root.addEventListener("touchstart", stopFollowing, { once: true, passive: true });
+    root.addEventListener("wheel", stopFollowing, { once: true, passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      stopFollowing();
+      root.removeEventListener("pointerdown", stopFollowing);
+      root.removeEventListener("touchstart", stopFollowing);
+      root.removeEventListener("wheel", stopFollowing);
+    };
+  }, [selectedId]);
+  // A tapped card widens over about half a second. Once it has, scroll it
+  // fully into view if the widening pushed part of it off the deck.
+  const firstFocus = useRef(true);
   useEffect(() => {
-    rootRef.current?.querySelectorAll<HTMLElement>(".instrument-panel.is-selected").forEach((card) => {
-      const deck = card.parentElement;
-      if (deck) deck.scrollLeft = Math.max(0, card.offsetLeft - 14);
-    });
-  }, []);
+    if (firstFocus.current) { firstFocus.current = false; return; }
+    const timer = window.setTimeout(() => {
+      const card = rootRef.current?.querySelector<HTMLElement>(".instrument-panel.is-focused");
+      if (card && !cardFitsInDeck(card)) alignCardToDeckStart(card);
+    }, CARD_WIDEN_MS);
+    return () => window.clearTimeout(timer);
+  }, [focusedId]);
   return (
     <div ref={rootRef} className="instrument-gallery-sections">
       {GALLERY_SECTIONS.map((section) => (
         <section key={section.id} className="instrument-gallery-section" aria-labelledby={`${section.id}-instruments-title`}>
-          <div className="instrument-gallery-heading"><span id={`${section.id}-instruments-title`}>{section.label} ({section.items.filter((item) => item.availableId).length} ready)</span></div>
+          <div className="instrument-gallery-heading"><span id={`${section.id}-instruments-title`}>{section.label}</span></div>
           <InstrumentPanelDeck focusedId={focusedId} selectedId={selectedId} onFocus={onFocus} items={section.items} ariaLabel={section.ariaLabel} />
         </section>
       ))}
@@ -255,7 +322,7 @@ function OtherInstrumentCollection() {
           <p className="eyebrow">Beyond woodwinds and vocal</p>
           <h3 id="other-instruments-title">Other Instruments</h3>
         </div>
-        <p>Rich instrument profiles are coming only after their tuning, notation, and learning claims are validated.</p>
+        <p>These are not in Bocal yet. Each one is added once its tuner and written notes have been checked.</p>
       </header>
       <div className="other-instrument-grid" role="list" aria-label="Planned instrument families">
         {OTHER_INSTRUMENTS.map((item) => (
@@ -305,9 +372,9 @@ export function InstrumentPickerExperience({
         <InstrumentGallerySections focusedId={focusedId} selectedId={selectedId} onFocus={setFocusedId} />
         <OtherInstrumentCollection />
         <footer className="experience-footer">
-          <div><small>{focused.family}</small><strong>{focused.name} · {focused.pitch}</strong><span>{focused.status}</span></div>
+          <div><small>{focused.family}</small><strong>{focused.name} · {pitchPhrase(focused.pitch)}</strong><span>{focused.status}</span></div>
           {focused.availableId ? (
-            <button className="experience-primary" onClick={() => onSelect(focused.availableId!)}>Enter {focused.name} <ArrowRight size={16} /></button>
+            <button className="experience-primary" onClick={() => onSelect(focused.availableId!)}>Use this instrument <ArrowRight size={16} /></button>
           ) : (
             <button className="experience-primary" disabled>Coming next</button>
           )}
@@ -320,8 +387,8 @@ export function InstrumentPickerExperience({
 const ONBOARDING_STEPS = [
   { kicker: "First things first", title: "Pick the instrument you’re playing." },
   { kicker: "Tune", title: "Play one steady note." },
-  { kicker: "Learn", title: "See how Bocal teaches your instrument." },
-  { kicker: "Practice", title: "Your work stays on your device." },
+  { kicker: "Lab", title: "See how Bocal teaches your instrument." },
+  { kicker: "Your data", title: "Your work stays on your device." },
 ];
 
 // Step 2 and its proof tile depend on what the chosen instrument actually
@@ -340,7 +407,7 @@ const LEARN_STEP_BY_TIER: Record<
     heading: "Follow the light.",
     body: "Each note lights only the touch-pieces you need. Rotate the instrument to find the side and thumb keys; nothing sits between you and the keywork.",
     tileLabel: "3D KEY MAP",
-    tileHeading: "Learn",
+    tileHeading: "Lab",
     tileDetail: "Live key glow",
   },
   anatomy: {
@@ -349,7 +416,7 @@ const LEARN_STEP_BY_TIER: Record<
     heading: "Explore the build.",
     body: "Rotate the 3D model and tap a component to see what it's called and what it does. This preview does not yet show fingering.",
     tileLabel: "3D ANATOMY",
-    tileHeading: "Learn",
+    tileHeading: "Lab",
     tileDetail: "Rotate + inspect",
   },
   chart: {
@@ -358,7 +425,7 @@ const LEARN_STEP_BY_TIER: Record<
     heading: "Read the chart.",
     body: "Pick a note and Bocal shows the fingering as a 2D chart, checked against published references. There's no 3D model for this instrument yet.",
     tileLabel: "FINGERING CHART",
-    tileHeading: "Learn",
+    tileHeading: "Lab",
     tileDetail: "Note-by-note",
   },
   harmonica: {
@@ -367,7 +434,7 @@ const LEARN_STEP_BY_TIER: Record<
     heading: "Read the comb.",
     body: "Pick a note and Bocal shows the hole, the direction of breath and how far to bend it. The chart is computed from the standard layout and is not teacher-reviewed; bends vary by harp and player.",
     tileLabel: "HOLE CHART",
-    tileHeading: "Learn",
+    tileHeading: "Lab",
     tileDetail: "Hole by hole",
   },
   vocal: {
@@ -385,7 +452,7 @@ const LEARN_STEP_BY_TIER: Record<
     heading: "Place your fingers.",
     body: "Tune each open string, then use the colour-coded fretboard chart and a patient chord player that waits for your root note.",
     tileLabel: "CHORD CHARTS",
-    tileHeading: "Learn",
+    tileHeading: "Lab",
     tileDetail: "Colour-coded",
   },
 };
@@ -415,13 +482,21 @@ export function OnboardingGuide({
 }) {
   const [step, setStep] = useState(0);
   const [focusedId, setFocusedId] = useState<string>(selectedId);
+  // The saved instrument is restored just after the guide first opens, so
+  // follow it: otherwise the default alto stays focused (and is what "Use
+  // this instrument" picks) while another card wears the "Current" mark.
+  const [followedId, setFollowedId] = useState<InstrumentId>(selectedId);
+  if (followedId !== selectedId) {
+    setFollowedId(selectedId);
+    setFocusedId(selectedId);
+  }
   const finish = () => { setStep(0); onComplete(); };
   useEscape(open, finish);
   const modalRef = useModalFocus<HTMLDivElement>(open);
   if (!open) return null;
   const focusedInstrument = ALL_GALLERY_INSTRUMENTS.find((item) => item.id === focusedId) ?? ALL_GALLERY_INSTRUMENTS[0];
   const learnStep = LEARN_STEP_BY_TIER[INSTRUMENTS[selectedId].labTier];
-  const steps = [ONBOARDING_STEPS[0], ONBOARDING_STEPS[1], { kicker: "Learn", title: learnStep.title }, ONBOARDING_STEPS[3]];
+  const steps = [ONBOARDING_STEPS[0], ONBOARDING_STEPS[1], { kicker: "Lab", title: learnStep.title }, ONBOARDING_STEPS[3]];
 
   const chooseFocused = () => {
     const selected = focusedInstrument.availableId;

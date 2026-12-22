@@ -17,7 +17,10 @@ test("tuner starts blank and exposes its lock policy", async () => {
   // check is that the readout is wired to those presets (and that their
   // *default* choice -- medium/normal -- still resolves to the same numbers
   // the tuner always shipped with) rather than a literal string match.
-  assert.match(tunerView, /Noise gate · \{SENSITIVITY_PRESETS\[sensitivity\]\.acquireFrames\}-frame lock · \{DAMPING_PRESETS\[damping\]\.holdMs\} ms dropout hold/);
+  // Since the clarity review it is plain words in a "How the tuner decides"
+  // disclosure rather than "Noise gate · N-frame lock · N ms dropout hold".
+  assert.match(tunerView, /It shows a note after \{SENSITIVITY_PRESETS\[sensitivity\]\.acquireFrames\} matching readings in a row, and keeps it on screen for \{DAMPING_PRESETS\[damping\]\.holdMs\} ms if the sound drops out\./);
+  assert.doesNotMatch(tunerView, /dropout hold|lock threshold/);
   assert.match(engine, /medium: \{ acquireFrames: 3, switchFrames: 3, minimumConfidence: 0\.88 \}/);
   assert.match(engine, /normal: \{ holdMs: 550, smoothingAlpha: 0\.22, smoothingAlphaHigh: 0\.34 \}/);
   assert.doesNotMatch(source, /You tend to arrive slightly flat/);
@@ -64,7 +67,7 @@ test("spatial learning keeps active contacts visible with key-only glow", async 
   const lab = await readFile(new URL("../app/SaxophoneLab.tsx", import.meta.url), "utf8");
   const canvas = await readFile(new URL("../app/ImportedInstrumentCanvas.tsx", import.meta.url), "utf8");
   assert.match(lab, /Key glow/);
-  assert.match(lab, /Bronze study · key glows aligned to the reference mesh/);
+  assert.match(lab, /Bronze study · glows sit on the model&apos;s keys/);
   assert.match(canvas, /\(active \|\| showFingeringGuides\)/);
   assert.match(canvas, /CanvasTexture/);
   assert.match(canvas, /SpriteMaterial/);
@@ -98,8 +101,11 @@ test("first run uses an immersive instrument gallery and replayable onboarding",
   // the clarinet now ships the same way -- its old "Not shipping" status
   // was already false the day the chart made it a real instrument in the
   // app, since a 2D chart needs no licensed model at all.
-  assert.match(experience, /Fingering chart · no 3D model yet/);
-  assert.match(experience, /Fingering chart · 3D model not licensed/);
+  // Each entry now leads with what the player gets ("Tuner + ..."); the
+  // caveat follows. The clarinet's "3D model not licensed" read as a warning
+  // about the app, so it says what flute and bassoon say.
+  assert.match(experience, /Tuner \+ fingering chart · no 3D model yet/);
+  assert.equal((experience.match(/Tuner \+ fingering chart · no 3D model yet/g) ?? []).length, 3);
   assert.doesNotMatch(experience, /Not shipping · commercial licence required/);
   assert.match(experience, /availableId: "clarinet"/);
   // The "Learn" onboarding step used to show identical "rotate the
@@ -159,6 +165,8 @@ test("tuner exposes a calibrated tone generator and precision choices", async ()
   assert.match(source, /Waveform|waveform/);
   assert.match(source, /Synthetic reference voice/);
   assert.match(tunerView, /Ultra ±2¢/);
+  // The ¢ sign is explained once, under the cents scale.
+  assert.match(tunerView, /Cents \(¢\) off the note\. 100 cents make one semitone\./);
 });
 
 test("practice tools include measured metronome drills, goals, coach mode and song progress", async () => {
@@ -218,5 +226,8 @@ test("the lab tab is named for what the chosen instrument actually has, never a 
   const codeOnly = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
   assert.doesNotMatch(codeOnly, /["'`]3D lab["'`]/);
   assert.match(source, /function navLabelFor\(/);
-  assert.match(source, /labTier === "chart"\) return "Chart"/);
+  // One name for the destination on every instrument ("Lab"); the per-tier
+  // names (Chart, Vocal, Strings) gave players several names for one place.
+  assert.doesNotMatch(codeOnly, /return "(Chart|Vocal|Strings)"/);
+  assert.match(source, /\{ id: "sax", label: "Lab"/);
 });

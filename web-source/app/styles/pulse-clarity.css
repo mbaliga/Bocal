@@ -1,0 +1,61 @@
+/* Pulse (review fixes). */
+
+/* `.control-head > button { border: 0; background: transparent }` in
+   globals.css outranks `.toggle`, so the Tempo ramp, Gap trainer and Random
+   drops switches lost their track and read as a bare grey dot. Put the track
+   back for any switch inside a control head. */
+.control-head > button.toggle {
+  border: 1px solid #39393e;
+  background: #171719;
+  padding: 2px;
+}
+.control-head > button.toggle.is-on {
+  background: #123a34;
+  border-color: #23685d;
+}
+html[data-theme="light"] .control-head > button.toggle {
+  border-color: #8f877d;
+  background: #e9e3da;
+}
+html[data-theme="light"] .control-head > button.toggle i { background: #6c655e; }
+html[data-theme="light"] .control-head > button.toggle.is-on {
+  border-color: #23685d;
+  background: #123a34;
+}
+
+/* Subdivision buttons name the rhythm under the glyph. */
+.subdivision-choices button {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 1px;
+  height: auto;
+  min-height: 52px;
+  line-height: 1.1;
+}
+.choice-row.subdivision-choices button .subdivision-name {
+  font-size: 0.6875rem;
+  color: inherit;
+  opacity: .85;
+}
+
+.metronome-top .tempo-pace {
+  margin-left: 4px;
+  font-size: 0.75rem;
+  color: var(--muted);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* The presets row cut its third card mid-text at the panel padding, with no
+   sign there were more. At phone width the presets wrap into a two-column
+   grid instead of a hidden horizontal scroller. */
+@media (max-width: 680px) {
+  .metronome-presets .preset-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: visible;
+  }
+  .metronome-presets .preset-chip-wrap { min-width: 0; }
+  .metronome-presets .preset-chip { min-width: 0; width: 100%; }
+}

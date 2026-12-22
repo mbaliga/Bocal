@@ -213,6 +213,7 @@ a take is kept only while the user stays on that screen if storage fails.
 | Permission | Why | Play form? |
 |---|---|---|
 | `RECORD_AUDIO` | Pitch and tone detection. The core function. | No declaration form. |
+| `MODIFY_AUDIO_SETTINGS` | Lets the in-app WebView open the microphone for the tuner. Normal permission, granted at install, no prompt. | No |
 | `VIBRATE` | The optional "Feel the beat" metronome switch, off by default. Nothing else vibrates. | No |
 
 The manifest also has `uses-feature android.hardware.microphone required=false`. The

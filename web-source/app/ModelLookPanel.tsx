@@ -154,7 +154,7 @@ export function ModelLookPanel({
         </div>
       </div>
 
-      <p className="model-look-note"><Info size={13} /> Colour is a study aid, not a manufacturer&apos;s finish -- it never changes tone.</p>
+      <p className="model-look-note"><Info size={13} /> Colour is a study aid, not a manufacturer&apos;s finish. It never changes tone.</p>
     </section>
   );
 }

@@ -15,7 +15,7 @@ const browser = await launchChromium();
 
 const CASES = [
   { name: "instrument picker", trigger: '[aria-label="Choose instrument"]', overlay: ".experience-overlay" },
-  { name: "settings", trigger: '[aria-label="Open settings and handoff"]', overlay: ".download-overlay" },
+  { name: "settings", trigger: '[aria-label="Settings"]', overlay: ".download-overlay" },
 ];
 
 try {

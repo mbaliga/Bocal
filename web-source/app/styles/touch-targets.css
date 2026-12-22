@@ -79,12 +79,10 @@
   .app-shell .reference-model-strip a { position: relative; }
   .app-shell .reference-model-strip a::after { content: ""; position: absolute; z-index: 3; top: -10px; bottom: -10px; left: -0px; right: -0px; }
 
-  /* Hit areas of controls pinned by the nav design. Context pill and arc
-   * seats keep their look and box; an invisible ::after centred on the seat
-   * is at least 44 px wide and 48 px tall (rotated seats need slack) (Chrome 69 ignores max(), leaving the box). */
-  .app-shell .dock-top { z-index: 100; pointer-events: none; }
-  .app-shell .dock-top > * { pointer-events: auto; }
-  .app-shell .dock-pill button::after,
+  /* Hit areas of the landscape arc seats: they keep their look and box; an
+   * invisible ::after centred on the seat is at least 44 px wide and 48 px
+   * tall (rotated seats need slack) (Chrome 69 ignores max(), leaving the
+   * box). The portrait arc dock sizes its buttons itself (arc-dock.css). */
   .app-shell .mobile-nav.is-arc button::after {
     content: ""; position: absolute; left: 50%; top: 50%;
     width: 100%; height: 100%; width: max(100%, 44px); height: max(100%, 48px);

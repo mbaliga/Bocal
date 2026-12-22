@@ -80,7 +80,9 @@ jobs:
           arch: x86_64
           profile: pixel_2
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save
+          # API 35: render GL inside the guest. The host gfxstream+SwiftShader
+          # renderer crashes the emulator process once the Lab's WebGL draws.
+          emulator-options: -no-window -gpu ${{ matrix.api >= 30 && 'guest' || 'swiftshader_indirect' }} -noaudio -no-boot-anim -camera-back none -no-snapshot-save
           script: BOCAL_EMULATOR_API=${{ matrix.api }} bash scripts/run-emulator-smoke.sh
       - uses: actions/upload-artifact@v4
         if: always()

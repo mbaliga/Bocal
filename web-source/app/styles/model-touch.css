@@ -1,0 +1,7 @@
+/* 3D model touch handling (review fix): a vertical swipe over the model
+   scrolls the page, a sideways drag orbits it. ImportedInstrumentCanvas sets
+   the same value on the canvas itself, after OrbitControls has set its own. */
+.imported-instrument-canvas.imported-instrument-canvas,
+.imported-instrument-canvas.imported-instrument-canvas canvas {
+  touch-action: pan-y;
+}

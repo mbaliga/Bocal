@@ -9,7 +9,9 @@ test("the wider instrument gallery is rich discovery, not an unsafe instrument s
   assert.ok(otherCollection, "other instrument collection is declared");
   assert.match(experience, /Woodwinds/);
   assert.match(experience, /label: "Vocal"/);
-  assert.match(experience, /\} ready\)/);
+  // The "(N ready)" count was dropped from the deck headings: it counted
+  // entries that say they have no 3D model as "ready".
+  assert.doesNotMatch(experience, /\} ready\)/);
   assert.match(experience, /Other Instruments/);
   assert.doesNotMatch(otherCollection[0], /availableId/);
   for (const family of ["Bowed strings", "Fretted & plucked", "Brass", "Keyboards", "Percussion", "Electronic & MIDI"]) {

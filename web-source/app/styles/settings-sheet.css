@@ -1,0 +1,45 @@
+/* Settings sheet (review fixes): player settings first, project and release
+   material behind a closed "For developers" section. */
+
+/* The arc only moves to a side edge in landscape. */
+@media (orientation: portrait) {
+  .download-dialog .settings-landscape-only { display: none; }
+}
+
+/* Keyboard shortcuts only where a fine pointer suggests a keyboard. */
+@media (hover: none) and (pointer: coarse) {
+  .download-dialog .settings-pointer-only { display: none; }
+}
+
+.download-dialog .replay-onboarding {
+  min-height: 44px;
+  font-size: 0.8125rem;
+}
+
+.settings-credits {
+  margin-top: 24px;
+}
+.settings-credits > strong {
+  font-size: 0.8125rem;
+}
+.settings-credits .model-credit-note {
+  margin-top: 6px;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.settings-developer {
+  margin-top: 24px;
+  border-top: 1px solid var(--line);
+  padding-top: 4px;
+}
+.settings-developer > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  list-style-position: inside;
+}

@@ -121,6 +121,10 @@ fun WebAppScreen() {
             webView.evaluateJavascript(
                 """
                 (() => {
+                  // The page steps back itself: close a dialog, else return
+                  // to Tune from another workspace. Only on Tune with
+                  // nothing open does it say false, and the app closes.
+                  if (typeof window.bocalBack === 'function') return window.bocalBack() === true;
                   const hadOverlay = Boolean(document.querySelector('.experience-overlay, .onboarding-overlay, .download-overlay'));
                   if (hadOverlay) window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
                   return hadOverlay;

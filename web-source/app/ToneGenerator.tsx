@@ -139,6 +139,7 @@ export function ToneGenerator({
   notation,
   saTonic,
   followMidi = null,
+  instrumentId,
 }: {
   referenceHz: number;
   temperament: TemperamentId;
@@ -163,6 +164,8 @@ export function ToneGenerator({
   displayMode?: "written" | "concert";
   /** Semitones from concert to written pitch for the current instrument. */
   writtenOffset?: number;
+  /** Hides built-in exercises that do not suit this instrument (wind-only drills for guitar or voice). */
+  instrumentId?: string;
 }) {
   const [octave, setOctave] = useState(4);
   const [waveform, setWaveform] = useState<Waveform>("sine");
@@ -199,7 +202,7 @@ export function ToneGenerator({
   const [editorDraft, setEditorDraft] = useState<SavedExercise | null>(null);
   const [libraryMessage, setLibraryMessage] = useState("");
   const importInputRef = useRef<HTMLInputElement>(null);
-  const library = allExercises(userExercises);
+  const library = allExercises(userExercises, instrumentId);
   const activeExercise = activeExerciseId ? library.find((item) => item.id === activeExerciseId) ?? null : null;
   /** 0 for the plain quick-play controls; an exercise's own articulationGapMs once one is loaded. Read by exerciseNoteTicks on every tick, like tempo/noteLength. */
   const exerciseGapSecondsRef = useRef(0);
@@ -668,7 +671,7 @@ export function ToneGenerator({
   const temperamentLabel = TEMPERAMENT_PROFILES[temperament]?.label ?? temperament;
 
   return (
-    <section className="tone-generator-card" id="ctx-tone-generator" aria-labelledby="tone-generator-title">
+    <section className="tone-generator-card" aria-labelledby="tone-generator-title">
       <header className="tone-generator-head">
         <div><span className="card-kicker"><Volume2 size={14} /> Tone generator</span><h2 id="tone-generator-title">Hear any target.</h2><p>Use a clean reference tone for a note, interval or chord shape. The synth voice follows your calibration.</p></div>
         <button className="tone-stop" onClick={stopAllVoices} disabled={!isAnythingSounding}><Pause size={14} /> {sustain ? "Release all" : "Stop"}</button>

@@ -311,8 +311,23 @@ export const BUILT_IN_EXERCISES: SavedExercise[] = [
   }),
 ];
 
-export function allExercises(userExercises: SavedExercise[]): SavedExercise[] {
-  return [...BUILT_IN_EXERCISES, ...userExercises];
+/**
+ * Built-ins that only make sense on a wind instrument (or, for long tones,
+ * on a wind instrument or the voice). A guitarist was offered "Register
+ * slur" and "Overtone series"; a singer was offered the overtone series.
+ */
+const WIND_ONLY_BUILT_INS = new Set(["builtin-overtone-series", "builtin-register-slur"]);
+const SUSTAINED_ONLY_BUILT_INS = new Set(["builtin-long-tones"]);
+
+/** The built-in exercises that suit an instrument; every one when none is given. */
+export function builtInExercisesFor(instrumentId?: string): SavedExercise[] {
+  if (instrumentId === "guitar") return BUILT_IN_EXERCISES.filter((exercise) => !WIND_ONLY_BUILT_INS.has(exercise.id) && !SUSTAINED_ONLY_BUILT_INS.has(exercise.id));
+  if (instrumentId === "vocal") return BUILT_IN_EXERCISES.filter((exercise) => !WIND_ONLY_BUILT_INS.has(exercise.id));
+  return BUILT_IN_EXERCISES;
+}
+
+export function allExercises(userExercises: SavedExercise[], instrumentId?: string): SavedExercise[] {
+  return [...builtInExercisesFor(instrumentId), ...userExercises];
 }
 
 // ---------------------------------------------------------------------------

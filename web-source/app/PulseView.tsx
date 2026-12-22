@@ -58,6 +58,7 @@ import {
   METRONOME_SEQUENCES_STORAGE_KEY as METRONOME_SEQUENCES_KEY,
 } from "./storage-keys";
 import "./styles/pulse.css";
+import "./styles/pulse-clarity.css";
 
 // The Android/WebView host contract (see PLAN.md "Shared conventions" §6).
 // Declared locally rather than in a shared d.ts because no such file exists
@@ -611,6 +612,8 @@ export function PulseView({ tuningOptions = EQUAL_A440 }: { tuningOptions?: Tuni
   const displayBeatsPerBar = playing && liveMeter ? liveMeter.beatsPerBar : beatsPerBar;
   const displayAccentPattern = playing && liveMeter ? liveMeter.accentPattern : accentPattern;
   const tempoName = displayBpm < 60 ? "Largo" : displayBpm < 76 ? "Adagio" : displayBpm < 108 ? "Andante" : displayBpm < 120 ? "Moderato" : displayBpm < 168 ? "Allegro" : "Presto";
+  // The Italian marking alone means nothing to many players; say the pace too.
+  const tempoPace = displayBpm < 60 ? "very slow" : displayBpm < 76 ? "slow" : displayBpm < 108 ? "walking pace" : displayBpm < 120 ? "moderate" : displayBpm < 168 ? "fast" : "very fast";
   const resetMetronome = () => {
     setBpm(92); setSubdivision(1); setBeatsPerBar(4); setMeterDenominator(4); setSwingRatio(0.5); setClickVoice("pure"); setCountInBars(1); setMuteEveryBars(0);
     setAccentPattern(defaultAccentPattern(4)); setRampEnabled(false); setRampToBpm(132); setRampBars(4); setPolyrhythm("off");
@@ -702,7 +705,7 @@ export function PulseView({ tuningOptions = EQUAL_A440 }: { tuningOptions?: Tuni
 
   return (
     <div className="content-wrap pulse-view">
-      <section className="section-heading" id="ctx-pulse-metronome">
+      <section className="section-heading">
         <div><p className="eyebrow">Pulse · Metronome</p><h1>Set the pulse.</h1><p>Adjust the tempo, meter and subdivision, ramp the tempo, accent or silence a beat, or chain presets into a routine.</p></div>
         <div className={`live-badge ${playing ? "metronome-live" : ""}`}><span className={playing ? "pulse-dot" : "quiet-dot"} /> {playing ? "In motion" : "Ready"}</div>
       </section>
@@ -711,7 +714,7 @@ export function PulseView({ tuningOptions = EQUAL_A440 }: { tuningOptions?: Tuni
 
       <div className="pulse-grid">
         <section className="metronome-card">
-          <div className="metronome-top"><span><Waves size={15} /> {tempoName}</span><button onClick={resetMetronome}><RotateCcw size={14} /> Reset</button></div>
+          <div className="metronome-top"><span><Waves size={15} /> {tempoName} <small className="tempo-pace">{tempoPace}</small></span><button onClick={resetMetronome}><RotateCcw size={14} /> Reset</button></div>
           {countInInfo ? (
             <div className="sequence-now-playing count-in-banner">
               <Clock3 size={13} />
@@ -755,7 +758,7 @@ export function PulseView({ tuningOptions = EQUAL_A440 }: { tuningOptions?: Tuni
           </article>
           <article className={`control-card ${activeSequence ? "is-locked" : ""}`}>
             <div className="control-head"><span><Zap size={15} /> Subdivision</span><small>{subdivision === 1 ? "Quarter" : subdivision === 2 ? "Eighth" : subdivision === 3 ? "Triplet" : subdivision === 4 ? "Sixteenth" : "Quintuplet"}</small></div>
-            <div className="choice-row subdivision-choices">{[{v:1,l:"♩"},{v:2,l:"♫"},{v:3,l:"♩³"},{v:4,l:"♬"},{v:5,l:"♩⁵"}].map((item) => <button key={item.v} className={subdivision === item.v ? "is-active" : ""} onClick={() => setSubdivision(item.v)} disabled={!!activeSequence}>{item.l}</button>)}</div>
+            <div className="choice-row subdivision-choices" role="group" aria-label="Subdivision">{[{v:1,l:"♩",n:"Quarter"},{v:2,l:"♫",n:"Eighths"},{v:3,l:"♩³",n:"Triplets"},{v:4,l:"♬",n:"16ths"},{v:5,l:"♩⁵",n:"Fives"}].map((item) => <button key={item.v} className={subdivision === item.v ? "is-active" : ""} aria-pressed={subdivision === item.v} aria-label={["Quarter notes", "Eighth notes", "Triplets", "Sixteenth notes", "Quintuplets"][item.v - 1]} onClick={() => setSubdivision(item.v)} disabled={!!activeSequence}><span aria-hidden="true">{item.l}</span><small className="subdivision-name" aria-hidden="true">{item.n}</small></button>)}</div>
             {subdivision === 2 && (
               <div className="swing-row">
                 <span>Swing</span>
@@ -782,7 +785,7 @@ export function PulseView({ tuningOptions = EQUAL_A440 }: { tuningOptions?: Tuni
                   <label>To<input type="number" inputMode="numeric" min={35} max={260} value={rampToBpm} onChange={(event) => { const next = Number(event.target.value); if (Number.isFinite(next)) setRampToBpm(Math.min(260, Math.max(35, next))); }} aria-label="Ramp end tempo" disabled={!!activeSequence} /></label>
                 </div>
                 <div className="choice-row ramp-bars-choices">{[2, 4, 8, 16].map((count) => <button key={count} className={rampBars === count ? "is-active" : ""} onClick={() => setRampBars(count)} disabled={!!activeSequence}>{count}<small>bars</small></button>)}</div>
-                <p className="control-hint">Steps to a new tempo once per bar over {rampBars} bars after any count-in -- the same stepwise ramp TE&rsquo;s click track uses, not a smooth sweep. Holds at {rampToBpm} BPM once it gets there. Presets can save this ramp with them.</p>
+                <p className="control-hint">Steps to a new tempo once per bar over {rampBars} bars after any count-in. It moves in steps, not a smooth sweep. Holds at {rampToBpm} BPM once it gets there. Presets can save this ramp with them.</p>
               </>
             ) : (
               <p className="control-hint">Off. Turn on to work an accelerando or ritardando into the click, one tempo step per bar.</p>
@@ -797,10 +800,10 @@ export function PulseView({ tuningOptions = EQUAL_A440 }: { tuningOptions?: Tuni
                   <ArrowRight size={14} />
                   <label>Rest<input type="number" inputMode="numeric" min={1} max={32} value={gapRestBars} onChange={(event) => { const next = Math.round(Number(event.target.value)); if (Number.isFinite(next)) setGapRestBars(Math.min(32, Math.max(1, next))); }} aria-label="Bars resting" disabled={!!activeSequence} /></label>
                 </div>
-                <p className="control-hint">Plays {gapPlayBars} {gapPlayBars === 1 ? "bar" : "bars"}, then rests {gapRestBars} silent {gapRestBars === 1 ? "bar" : "bars"} with the beat dot still moving, repeating for as long as it runs -- keep your own tempo through the gap, then check it against the click when it returns.</p>
+                <p className="control-hint">Plays {gapPlayBars} {gapPlayBars === 1 ? "bar" : "bars"}, then rests {gapRestBars} silent {gapRestBars === 1 ? "bar" : "bars"} with the beat dot still moving, and repeats. Keep your own tempo through the gap, then check it against the click when it returns.</p>
               </>
             ) : (
-              <p className="control-hint">Off. Turn on to play N bars, rest M bars silently, repeat -- the dot keeps time through the rest so you can check yourself against it when the click returns.</p>
+              <p className="control-hint">Off. Turn on to play a few bars, then rest a few bars in silence, and repeat. The dot keeps time through the rest so you can check yourself when the click returns.</p>
             )}
           </article>
           <article className={`control-card drop-control ${activeSequence ? "is-locked" : ""}`}>
@@ -815,10 +818,10 @@ export function PulseView({ tuningOptions = EQUAL_A440 }: { tuningOptions?: Tuni
                 <div className="choice-row">
                   <button type="button" onClick={() => setDropSeed((value) => value + 1)} disabled={!!activeSequence}><RotateCcw size={12} /> New pattern</button>
                 </div>
-                <p className="control-hint">Each beat independently has a {Math.round(dropProbability * 100)}% chance of dropping out after any count-in. The same pattern repeats every time you play this -- press &ldquo;New pattern&rdquo; for a different one, or save a preset to keep this one.</p>
+                <p className="control-hint">Each beat independently has a {Math.round(dropProbability * 100)}% chance of dropping out after any count-in. The same pattern repeats every time you play this. Press &ldquo;New pattern&rdquo; for a different one, or save a preset to keep this one.</p>
               </>
             ) : (
-              <p className="control-hint">Off. Turn on for the click to randomly cut out on individual beats -- seeded, so the same preset drops the same beats every time instead of surprising you differently on every run.</p>
+              <p className="control-hint">Off. Turn on for the click to drop out on random beats. The same preset drops the same beats each time.</p>
             )}
           </article>
           <article className="control-card haptic-control"><div><span><BellRing size={15} /> Feel the beat</span><p>A tactile pulse keeps your eyes on the music.</p></div><button type="button" role="switch" aria-checked={haptics} className={`toggle ${haptics ? "is-on" : ""}`} onClick={() => setHaptics((value) => !value)} aria-label="Feel the beat"><i /></button></article>
@@ -838,8 +841,8 @@ export function PulseView({ tuningOptions = EQUAL_A440 }: { tuningOptions?: Tuni
         <form className="preset-save" onSubmit={(event) => { event.preventDefault(); savePreset(); }}><input value={presetName} onChange={(event) => setPresetName(event.target.value)} placeholder="Name this preset" maxLength={36} aria-label="Preset name" /><button type="submit" disabled={!presetName.trim()}><Plus size={14} /> Save</button></form>
       </section>
 
-      <section className="metronome-sequences" id="ctx-pulse-sequences" aria-labelledby="metronome-sequences-title">
-        <div className="sequence-head"><span className="card-kicker"><ListMusic size={14} /> Sequences</span><h2 id="metronome-sequences-title">Chain presets into a routine.</h2><p>Bocal steps to the next preset at the bar boundary, still on the audio clock -- no stutter between steps. Pick one below, then press Start.</p></div>
+      <section className="metronome-sequences" aria-labelledby="metronome-sequences-title">
+        <div className="sequence-head"><span className="card-kicker"><ListMusic size={14} /> Sequences</span><h2 id="metronome-sequences-title">Chain presets into a routine.</h2><p>Bocal moves to the next preset on the bar line, without a gap between steps. Pick one below, then press Start.</p></div>
 
         {sequences.length > 0 && (
           <div className="sequence-list">{sequences.map((sequence) => (

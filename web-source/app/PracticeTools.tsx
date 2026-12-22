@@ -142,10 +142,13 @@ export function PracticeView({
   onOpenTuner,
   onOpenSax,
   onOpenPulse,
+  instrumentId,
 }: {
   onOpenTuner: () => void;
   onOpenSax: () => void;
   onOpenPulse: () => void;
+  /** The chosen instrument; the guitar-only chord pattern is listed only for guitar. */
+  instrumentId?: string;
 }) {
   const [completed, setCompleted] = useState<string[]>([]);
   const [note, setNote] = useState("");
@@ -316,7 +319,7 @@ export function PracticeView({
       />
 
       <div className="practice-overview">
-        <section className="focus-plan" id="ctx-practice-today">
+        <section className="focus-plan">
           <div className="practice-card-head"><div><span className="card-kicker"><Sparkles size={14} /> Today · 15 minutes</span><h2>Your next focused set</h2></div><span className="plan-progress">{completed.length}/3</span></div>
           <PracticeItem id="tone" title="Long-tone center" detail="A4 · 60 seconds × 3" time="4 min" active done={completed.includes("tone")} onToggle={toggleComplete} />
           <PracticeItem id="scale" title="G major, full range" detail="Tongued → slurred · 72 BPM" time="5 min" done={completed.includes("scale")} onToggle={toggleComplete} />
@@ -354,7 +357,7 @@ export function PracticeView({
       <div className="practice-lower-grid">
         <section className="repertoire-card">
           <div className="list-card-head"><div><span className="card-kicker"><Music2 size={14} /> Repertoire</span><h2>In the shed</h2></div><span className="local-chip"><Archive size={12} /> Local</span></div>
-          <RepertoireRow title="Four-chord flow" meta="Original Bocal practice pattern · guitar" progress={chordFlowProgress} status="Playable" />
+          {instrumentId === "guitar" && <RepertoireRow title="Four-chord flow" meta="Original Bocal practice pattern · guitar" progress={chordFlowProgress} status="Playable" />}
           {songWishes.slice(0, 3).map((wish) => <RepertoireRow key={wish.id} title={wish.title} meta="Local title only · add your own licensed chart or audio" progress={wish.progress ?? 0} status={wish.status === "studying" ? "Studying" : "Wishlist"} onProgress={(progress) => updateSongWish(wish.id, { progress, status: progress > 0 ? "studying" : wish.status })} onStatus={() => updateSongWish(wish.id, { status: wish.status === "studying" ? "wishlist" : "studying" })} />)}
           {!songWishes.length && <RepertoireRow title="No songs saved yet" meta="Add a title you want to work on. Bocal does not include unlicensed scores, tabs or audio." progress={0} status="Wishlist" />}
           <form className="song-wishlist-form" onSubmit={addWish}>
@@ -502,7 +505,7 @@ function PracticeLog({ activities }: { activities: PracticeActivity[] }) {
   const visible = activities.slice(0, visibleCount);
 
   return (
-    <section className="practice-log-card" id="ctx-practice-log" aria-labelledby="practice-log-title">
+    <section className="practice-log-card" aria-labelledby="practice-log-title">
       <header className="list-card-head">
         <div><span className="card-kicker"><ListChecks size={14} /> Practice log</span><h2 id="practice-log-title">Every session, on this device.</h2></div>
         <span className="local-chip"><Archive size={12} /> Local</span>
