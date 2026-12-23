@@ -37,6 +37,7 @@ jobs:
           node tests/production-smoke.mjs || status=1
           node tests/reliability-e2e.mjs || status=1
           node tests/phone-landscape.mjs || status=1
+          node tests/first-screen.mjs || status=1
           exit "$status"
       - name: Build the static site and open it with the server off
         run: |

@@ -768,11 +768,11 @@ export const TunerView = memo(function TunerView({
             <div className="tuner-top-actions"><label className="precision-picker"><span>Precision</span><select value={precision} onChange={(event) => onPrecisionChange(event.target.value as "standard" | "fine" | "ultra")} aria-label="Tuner precision"><option value="standard">Standard ±10¢</option><option value="fine">Fine ±5¢</option><option value="ultra">Ultra ±2¢</option></select></label><button className="small-action" onClick={onReference}><Volume2 size={16} /> Hear reference A</button><button className="small-action" aria-keyshortcuts="?" onClick={onOpenKeyboardHelp}>Keyboard</button></div>
           </div>
 
-          {!listening && (
-            <button type="button" className="listen-button listen-button-top" onClick={onListen}>
-              <Mic size={20} /> Start live tuner
-            </button>
-          )}
+          <button type="button" className={`listen-button listen-button-top ${listening ? "is-live" : ""}`} onClick={onListen}>
+            {listening ? <AudioLines size={20} /> : <Mic size={20} />}
+            {listening ? "Stop listening" : "Start live tuner"}
+          </button>
+          {micMessage && <p className="error-copy">{micMessage}</p>}
 
           <div className="note-readout" ref={readoutRef}>
             <button
@@ -953,11 +953,11 @@ export const TunerView = memo(function TunerView({
             <div><span>Steady readings</span><strong>{acceptedFrames}</strong></div>
           </div>
 
-          <button className={`listen-button listen-button-main ${listening ? "is-live" : ""}`} onClick={onListen}>
-            {listening ? <AudioLines size={20} /> : <Mic size={20} />}
-            {listening ? "Stop listening" : "Start live tuner"}
-          </button>
-          {micMessage && <p className="error-copy">{micMessage}</p>}
+          {listening && (
+            <button type="button" className="listen-button listen-button-main is-live" onClick={onListen}>
+              <AudioLines size={20} /> Stop listening
+            </button>
+          )}
           <p className="local-note"><LockKeyhole size={13} /> Audio is analyzed here and never uploaded.</p>
         </section>
 
