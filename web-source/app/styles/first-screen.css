@@ -1,0 +1,91 @@
+/* The control that starts a tool is in the first screen (tests/first-screen.mjs).
+   Heights are calc(100vh - what sits above and below) in plain vh and calc, so
+   a Chrome 69 WebView reads them too. A 0 px layout height matches none of the
+   short-window rules, because each has a min-height. */
+
+/* Metronome beside its settings: the card used to stretch to the height of the
+   settings column, which put the number and Start two screens down. It keeps
+   its own height and stays in sight while the settings scroll past. */
+@media (min-width: 681px) {
+  .app-shell .pulse-grid { align-items: start; }
+  .app-shell .metronome-card { position: sticky; top: 90px; }
+  .app-shell .sequence-now-playing { margin-top: 8px; }
+}
+@media (min-width: 681px) and (min-height: 200px) and (max-height: 520px) {
+  .app-shell .metronome-card { top: 70px; }
+}
+@media (min-width: 681px) and (min-height: 821px) {
+  .app-shell .metronome-card { min-height: 560px; }
+}
+@media (min-width: 1200px) and (min-height: 881px) {
+  .app-shell .metronome-card { min-height: 620px; }
+}
+/* The line about tapping comes with Start and used to push the buttons up from
+   under the finger. It goes above them, where the number gives way instead. */
+.app-shell .metronome-card > .pulse-primary-actions { order: 1; margin-top: 10px; }
+@media (min-width: 681px) and (min-height: 521px) and (max-height: 820px) {
+  .app-shell .metronome-card { min-height: calc(100vh - 262px); padding-top: 22px; padding-bottom: 22px; }
+}
+
+/* Analysis: the card takes its own height, not that of a long list of takes,
+   and the graph gives up the few pixels a laptop screen is short of. */
+@media (min-width: 681px) {
+  .app-shell .analysis-card { align-self: start; }
+}
+@media (min-width: 681px) and (min-height: 761px) and (max-height: 860px) {
+  .app-shell .analysis-card { min-height: 0; }
+  .app-shell .analysis-canvas-wrap { min-height: calc(100vh - 426px); }
+}
+
+/* Short windows, from 521 px (below that is a phone held sideways) to 760 px:
+   less air above the cards, and tighter cards. */
+@media (min-width: 681px) and (min-height: 521px) and (max-height: 760px) {
+  .app-shell .content-wrap { padding-top: 18px; }
+  .app-shell .section-heading { margin-bottom: 16px; }
+
+  .app-shell .metronome-card { min-height: calc(100vh - 238px); }
+  .app-shell .tempo-readout strong { font-size: 5.5rem; }
+  .app-shell .beat-lights { min-height: 48px; margin: 6px 0 4px; }
+
+  .app-shell .tuner-card { padding-top: 20px; }
+  .app-shell .tuner-card .listen-button-top { margin-top: 8px; }
+  .app-shell .note-readout { padding-top: 10px; }
+  .app-shell .note-name { font-size: 6rem; }
+
+  /* No room for the graph and its buttons: the buttons go first. */
+  .app-shell .analysis-card > header { order: -2; }
+  .app-shell .analysis-actions { order: -1; margin-top: 16px; }
+
+  .app-shell .guitar-tuner-card { padding-top: 18px; }
+  .app-shell .guitar-tuner-readout { flex: 0 0 auto; padding: 8px 0 6px; }
+  .app-shell .guitar-tuner-readout strong { font-size: 4rem; }
+  .app-shell .guitar-tuner-readout small { margin-top: 12px; }
+  .app-shell .guitar-string-meter { margin-bottom: 12px; }
+  .app-shell .guitar-tuner-actions { margin-top: 14px; }
+}
+
+/* Metronome on a phone. Upright, the card closes up so Start clears the dock.
+   Sideways, on the shortest phones and in the shortest windows there is no room
+   under the number, so the buttons sit above it, as the tuner's does. */
+@media (max-width: 680px) and (min-height: 521px) and (max-height: 900px) {
+  .app-shell .pulse-view .section-heading p:not(.eyebrow) { display: none; }
+  .app-shell .metronome-card { min-height: 420px; }
+  .app-shell .tempo-readout { padding: 18px 0 8px; }
+}
+@media (max-width: 680px) and (min-height: 521px) and (max-height: 740px),
+       (min-width: 681px) and (min-height: 521px) and (max-height: 639px),
+       (min-width: 681px) and (min-height: 521px) and (max-height: 679px) and (pointer: coarse),
+       (orientation: landscape) and (min-height: 200px) and (max-height: 520px) {
+  .app-shell .metronome-card > * { order: 2; }
+  .app-shell .metronome-card > .metronome-top { order: 0; }
+  .app-shell .metronome-card > .pulse-primary-actions,
+  .app-shell .metronome-card > .rhythm-feedback { order: 1; margin-top: 12px; }
+  .app-shell .tempo-readout { padding: 18px 0 0; }
+}
+@media (orientation: landscape) and (min-height: 200px) and (max-height: 520px) {
+  .app-shell .pulse-view .section-heading p:not(.eyebrow) { display: none; }
+  .app-shell .metronome-card { min-height: 0; padding: 16px 20px; }
+  .app-shell .tempo-readout { padding: 14px 0 0; }
+  .app-shell .tempo-readout strong { font-size: 4rem; }
+  .app-shell .beat-lights { min-height: 44px; margin: 4px 0; }
+}

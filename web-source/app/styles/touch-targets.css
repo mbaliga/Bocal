@@ -96,6 +96,8 @@
     box-sizing: content-box; height: 3px; padding: 21px 0;
     background-clip: content-box;
   }
+  /* The light theme sets the track with the shorthand, which resets the clip. */
+  html[data-theme="light"] .app-shell .tempo-slider { background-clip: content-box; }
   .app-shell .rating-formula summary { padding: 15px 0; }
   .app-shell .song-wishlist-form { grid-template-columns: 1fr 44px; }
   .app-shell .beat-lights { gap: 20px; flex-wrap: wrap; row-gap: 12px; }

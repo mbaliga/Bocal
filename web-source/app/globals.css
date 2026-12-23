@@ -209,12 +209,16 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focu
 .tracker-diagnostics > div:first-child > i { position: relative; flex: 1; min-width: 54px; height: 4px; border-radius: 100px; background: #28282d; overflow: hidden; }
 .tracker-diagnostics > div:first-child > i b { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--violet), var(--cyan)); transition: width 120ms linear; }
 .listen-button { align-self: center; position: relative; z-index: 2; margin-top: 30px; height: 49px; min-width: 190px; padding: 0 21px; border: 0; border-radius: 14px; color: #071a17; background: var(--cyan); display: inline-flex; align-items: center; justify-content: center; gap: 9px; font-weight: 680; cursor: pointer; box-shadow: 0 10px 36px rgba(8,254,213,.12); }
-/* Small screens: the single start control sits at the top of the tuner card, in the first screen. */
-.listen-button-top { display: none; }
+/* One start control, at the top of the tuner card so it is in the first screen;
+   it becomes Stop while listening. A portrait phone has the dock's button
+   instead (arc-dock.css). A phone held sideways keeps the room for the note:
+   there Stop is the lower button. */
+.listen-button-top { margin-top: 14px; }
+.listen-button-main { display: none; }
 @media (max-width: 680px), (min-height: 200px) and (max-height: 520px) {
-  .listen-button-top { display: inline-flex; width: 100%; margin: 12px 0 0; min-height: 44px; }
-  /* One start control on a phone: the top one. The lower button returns as Stop while listening. */
-  .listen-button-main:not(.is-live) { display: none; }
+  .listen-button-top { width: 100%; margin: 12px 0 0; min-height: 44px; }
+  .listen-button-top.is-live { display: none; }
+  .listen-button-main.is-live { display: inline-flex; }
 }
 .listen-button.is-live { color: var(--ink); background: #25252a; border: 1px solid #44444a; box-shadow: none; }
 .local-note, .error-copy { display: flex; align-items: center; gap: 6px; align-self: center; margin: 10px 0 0; color: #606063; font-size: 0.7188rem; position: relative; z-index: 2; }
