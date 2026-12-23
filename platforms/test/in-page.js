@@ -129,7 +129,9 @@ window.__check = (() => {
     async model() {
       await go(2);
       const canvas = await until(() => document.querySelector("canvas"), "the 3D view");
-      return until(async () => {
+      // Out of sight the app rests its drawing, and on a phone held sideways the view starts below the edge.
+      canvas.scrollIntoView({ block: "center" });
+      const colours = await until(async () => {
         const copy = document.createElement("canvas");
         copy.width = copy.height = 160;
         const context = copy.getContext("2d");
@@ -140,6 +142,9 @@ window.__check = (() => {
         for (let i = 0; i < data.length; i += 4) if (data[i + 3]) seen.add(`${data[i] >> 4},${data[i + 1] >> 4},${data[i + 2] >> 4}`);
         return seen.size > 60 && seen.size; // the empty stage has about 20
       }, "the saxophone to be drawn", 40000);
+      window.scrollTo(0, 0);
+      await wait(300);
+      return colours;
     },
     /** The app can reach its own files and nothing else. */
     async blocked() {
