@@ -25,12 +25,11 @@ enum SelfCheck {
     }
 
     static func startIfAsked(in bocal: BocalViewController) {
-        guard let phase = environment["BOCAL_CHECK"], let script = environment["BOCAL_CHECK_SCRIPT"] else { return }
+        guard let phase = environment["BOCAL_CHECK"] else { return }
         Task {
             do {
                 let web = try await waitFor("the web view") { bocal.web }
-                try await waitFor("the page") { web.url != nil && !web.isLoading ? true : nil }
-                _ = try? await web.evaluateJavaScript(String(contentsOfFile: script, encoding: .utf8))
+                try await putChecks(in: web)
                 if phase == "first" { await first(bocal, web) } else { await again(bocal, web) }
             } catch { failed.append("start"); results["start"] = "\(error)" }
             results["failed"] = failed
@@ -170,9 +169,9 @@ enum SelfCheck {
             let fresh = BocalViewController()
             bocal.view.window?.rootViewController = fresh
             fresh.loadViewIfNeeded()
-            try await Task.sleep(for: .seconds(4))
-            let guide = try await fresh.web.evaluateJavaScript("Boolean(document.querySelector('.onboarding-overlay')) + ' ' + document.documentElement.dataset.theme") as? String
-            try expect(guide == "false light", "after clearing: \(guide ?? "nothing")")
+            try await putChecks(in: fresh.web)
+            let facts = try await call(fresh.web, "__check.facts()")
+            try expect(facts["guide"] as? Bool == false && facts["theme"] as? String == "light", "after clearing: \(facts)")
             return [:]
         }
     }
@@ -192,6 +191,12 @@ enum SelfCheck {
             print("FAIL \(name): \(error)")
             try? await picture("failed-\(name.replacingOccurrences(of: " ", with: "-"))")
         }
+    }
+
+    /// Waits for the page itself, then puts the shared checks (test/in-page.js) in it.
+    private static func putChecks(in web: WKWebView) async throws {
+        try await waitFor("the page", seconds: 60) { web.url != nil && !web.isLoading ? true : nil }
+        _ = try? await web.evaluateJavaScript(String(contentsOfFile: environment["BOCAL_CHECK_SCRIPT"]!, encoding: .utf8))
     }
 
     /// Always a dictionary; a plain value comes back under "value".
