@@ -96,8 +96,7 @@ enum SelfCheck {
         }
         for (name, orientation) in [("upright", UIInterfaceOrientationMask.portrait), ("sideways", .landscapeRight)] {
             await step("every screen, \(name)") {
-                bocal.view.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: orientation))
-                try await Task.sleep(for: .seconds(2))
+                try await turn(bocal, to: orientation)
                 var last: [String: Any] = [:]
                 for digit in 1...5 {
                     _ = try await call(web, "__check.go(\(digit))")
@@ -114,8 +113,7 @@ enum SelfCheck {
                 return last
             }
         }
-        bocal.view.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait))
-        try? await Task.sleep(for: .seconds(2))
+        await step("upright again") { try await turn(bocal, to: .portrait); return [:] }
         await step("no network") {
             let answer = try await call(web, "__check.blocked()")
             try expect(answer["own"] as? Int == 200, "own files: \(answer)")
@@ -203,9 +201,25 @@ enum SelfCheck {
         return answer["value"] as? [String: Any] ?? answer
     }
 
+    /// An iPhone turns when the app asks. An iPad with windows (iPadOS 26) turns
+    /// only with the device, so there the script outside turns the simulator.
+    private static func turn(_ bocal: BocalViewController, to orientation: UIInterfaceOrientationMask) async throws {
+        let wide = orientation != .portrait
+        bocal.view.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: orientation))
+        if (try? await waitFor("the app to turn", seconds: 4) { isWide(bocal) == wide ? true : nil }) == nil {
+            let request = folder.appendingPathComponent(wide ? "Right.turn" : "Left.turn")
+            try Data().write(to: request)
+            defer { try? FileManager.default.removeItem(at: request) }
+            try await waitFor("the device to turn", seconds: 90) { isWide(bocal) == wide ? true : nil }
+        }
+        try await Task.sleep(for: .seconds(2))
+    }
+
+    private static func isWide(_ bocal: BocalViewController) -> Bool { bocal.view.bounds.width > bocal.view.bounds.height }
+
     @discardableResult
-    private static func waitFor<T>(_ what: String, _ look: () -> T?) async throws -> T {
-        for _ in 0..<150 {
+    private static func waitFor<T>(_ what: String, seconds: Int = 30, _ look: () -> T?) async throws -> T {
+        for _ in 0..<seconds * 5 {
             if let found = look() { return found }
             try await Task.sleep(for: .milliseconds(200))
         }
@@ -216,7 +230,7 @@ enum SelfCheck {
     private static func picture(_ name: String) async throws {
         let request = folder.appendingPathComponent("\(name).wanted")
         try Data().write(to: request)
-        try await waitFor("the picture \(name)") { FileManager.default.fileExists(atPath: request.path) ? nil : true }
+        try await waitFor("the picture \(name)", seconds: 120) { FileManager.default.fileExists(atPath: request.path) ? nil : true }
     }
 }
 #endif

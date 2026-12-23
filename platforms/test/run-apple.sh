@@ -23,6 +23,15 @@ xcrun simctl bootstatus "$device" -b >/dev/null
 xcrun simctl status_bar "$device" override --time 9:41 --batteryState charged --batteryLevel 100 || true
 xcrun simctl install "$device" "$app"
 xcrun simctl privacy "$device" grant microphone "$id"
+# The first picture of a fresh simulator can take the best part of a minute: not on the app's time.
+xcrun simctl io "$device" screenshot --type=png "$(mktemp -d)/warm-up.png" >/dev/null 2>&1 || true
+# iPadOS turns with the device only, and just the Simulator app can turn that.
+turn() { # <Left|Right>
+  perl -e 'alarm 30; exec @ARGV' osascript -e 'tell application "Simulator" to activate' -e 'delay 1' \
+    -e "tell application \"System Events\" to tell process \"Simulator\" to click menu item \"Rotate $1\" of menu \"Device\" of menu bar 1" || echo "could not turn the simulator $1"
+  sleep 5
+}
+if [ "$family" = iPad ]; then open -a Simulator --args -CurrentDeviceUDID "$device"; fi
 for phase in first again; do
   export SIMCTL_CHILD_BOCAL_CHECK=$phase SIMCTL_CHILD_BOCAL_CHECK_OUT=$out SIMCTL_CHILD_BOCAL_CHECK_SCRIPT=$here/in-page.js
   xcrun simctl launch --console-pty "$device" "$id" 2>&1 | grep -vE '^\s*$' &
@@ -31,6 +40,10 @@ for phase in first again; do
       [ -e "$wanted" ] || continue
       xcrun simctl io "$device" screenshot --type=png "${wanted%.wanted}.png" >/dev/null 2>&1 || true
       rm -f "$wanted"
+    done
+    # The app takes its request back once it has turned.
+    for wanted in "$out"/*.turn; do
+      if [ -e "$wanted" ]; then turn "$(basename "$wanted" .turn)"; fi
     done
     [ -e "$out/$phase.json" ] && break
     sleep 0.3
