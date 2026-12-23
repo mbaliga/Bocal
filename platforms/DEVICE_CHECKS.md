@@ -15,7 +15,7 @@ Needs a Mac with Xcode and an Apple ID: open `apple/Bocal.xcodeproj`, pick your 
 5. **Headphones.** Pull out wired or put away Bluetooth headphones while it plays: it stops. The tuner
    still reads correctly with Bluetooth headphones on.
 6. **Take.** Record ten seconds, close Bocal from the app switcher, reopen: the take is there and plays.
-   Download opens the share sheet, and Save to Files keeps it.
+   Download opens the share sheet, and Save to Files keeps an `.m4a` that plays in Files.
 7. **iPad.** Turn it, then put Bocal beside another app at half and at a third of the screen. Nothing is
    cut off, on any of the five screens.
 8. **Screen.** Leave the metronome on for longer than the auto-lock time. The screen stays on; after

@@ -29,7 +29,8 @@ was ruled out.
 - **The bridge.** The same four calls as Android: appearance, keep the screen on, save a file, open
   a link. Home-screen widgets and the practice totals for Ebbflow are Android only.
 - **Saving.** A save dialog on Linux and Windows, the share sheet on iPhone and iPad, Content Hub on
-  Ubuntu Touch.
+  Ubuntu Touch. Takes are `.m4a` on iPhone and iPad, which their other apps can play, and `.webm`
+  everywhere else.
 - **History.** Kept in the engine's storage between runs. iPhone and iPad may empty a web view's
   storage when the device is full, so there the settings and practice log have a second copy.
 
@@ -65,8 +66,10 @@ the run's page. They are unsigned.
 CI installs each package, then drives the installed app from outside (`test/`): a known tone into
 the tuner, the metronome's timing, every screen, a recorded take saved to a file, no way out to the
 network, and the history after a restart. The Linux and Ubuntu Touch runs use a software sound card
-that feeds what is played back into the microphone. Windows and the Apple simulators have no sound
-device on a build server, so there the engine's stand-in microphone supplies the tone.
+that feeds what is played back into the microphone. Windows runners have no sound device, so there
+the engine's stand-in microphone reads the tone from a file. The Apple simulators' stand-in plays no
+single note: it shows that asking, listening and stopping work, and for the measured reading and the
+recorded take the check hands the page a tone of its own.
 
 None of that is a real microphone, speaker, phone or tablet. `DEVICE_CHECKS.md` lists what only
 those can show.

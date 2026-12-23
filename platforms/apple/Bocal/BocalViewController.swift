@@ -58,8 +58,9 @@ final class BocalViewController: UIViewController {
         HistoryCopy.keepOutOfBackups()
     }
 
-    override func viewWillAppear(_ animated: Bool) {
-        super.viewWillAppear(animated)
+    /// The first moment there is a window to paint.
+    override func viewIsAppearing(_ animated: Bool) {
+        super.viewIsAppearing(animated)
         paint()
     }
 
