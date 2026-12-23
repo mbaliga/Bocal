@@ -47,3 +47,11 @@ android/app/src/main/assets/www/app.html
 qa/reports/
 __pycache__/
 web-source/site-dist/
+
+# platforms/: the web files each app ships are staged from web-source/site-dist.
+platforms/qt/web/
+platforms/windows/web/
+platforms/windows/bin/
+platforms/windows/obj/
+platforms/apple/web/
+/build/

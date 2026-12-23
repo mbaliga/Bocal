@@ -82,7 +82,7 @@ try {
 
     await page.evaluate(() => { window.bocalHost = {}; });
     await page.locator(".take-actions").getByRole("button", { name: "Download", exact: true }).click();
-    await page.getByRole("alert").filter({ hasText: "does not support file export" }).waitFor();
+    await page.getByRole("alert").filter({ hasText: "This version of Bocal cannot save files" }).waitFor();
     assert.equal((await stored(page)).length, 1); checks++;
     await page.getByRole("button", { name: "Dismiss", exact: true }).click();
     await page.evaluate(() => { delete window.bocalHost; });

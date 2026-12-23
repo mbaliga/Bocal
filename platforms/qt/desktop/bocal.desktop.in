@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=@BOCAL_NAME@
+GenericName=Tuner and practice room
+Comment=Tuner and practice room for woodwinds, harmonica, guitar and voice
+Exec=bocal
+Icon=@BOCAL_APP_ID@
+Terminal=false
+Categories=AudioVideo;Audio;Music;Education;
+Keywords=tuner;metronome;saxophone;oboe;clarinet;flute;guitar;harmonica;voice;practice;
+StartupWMClass=bocal

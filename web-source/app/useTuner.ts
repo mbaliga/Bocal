@@ -640,7 +640,7 @@ export function useTuner(instrument: InstrumentProfile, options: UseTunerOptions
     try {
       const audioContext = !audioContextRef.current || audioContextRef.current.state === "closed" ? new AudioContext() : audioContextRef.current;
       audioContextRef.current = audioContext;
-      if (audioContext.state === "suspended") await audioContext.resume();
+      if (audioContext.state !== "running") await audioContext.resume();
       if (!tunerMountedRef.current || document.hidden || epoch !== referenceEpochRef.current) return undefined;
       sequenceStopRef.current?.();
       const origin = audioContext.currentTime + SEQUENCE_SAFETY_SECONDS;
@@ -691,7 +691,7 @@ export function useTuner(instrument: InstrumentProfile, options: UseTunerOptions
     try {
       const audioContext = !audioContextRef.current || audioContextRef.current.state === "closed" ? new AudioContext() : audioContextRef.current;
       audioContextRef.current = audioContext;
-      if (audioContext.state === "suspended") await audioContext.resume();
+      if (audioContext.state !== "running") await audioContext.resume();
       if (!tunerMountedRef.current || document.hidden || epoch !== referenceEpochRef.current) return undefined;
       const oscillator = audioContext.createOscillator();
       const gain = audioContext.createGain();
@@ -721,7 +721,7 @@ export function useTuner(instrument: InstrumentProfile, options: UseTunerOptions
     try {
       const audioContext = !audioContextRef.current || audioContextRef.current.state === "closed" ? new AudioContext() : audioContextRef.current;
       audioContextRef.current = audioContext;
-      if (audioContext.state === "suspended") await audioContext.resume();
+      if (audioContext.state !== "running") await audioContext.resume();
       if (!tunerMountedRef.current || document.hidden || epoch !== referenceEpochRef.current) return null;
       const startTime = audioContext.currentTime + 0.12;
       const voices: { oscillator: OscillatorNode; gain: GainNode }[] = [];
@@ -777,7 +777,7 @@ export function useTuner(instrument: InstrumentProfile, options: UseTunerOptions
     try {
       const audioContext = !audioContextRef.current || audioContextRef.current.state === "closed" ? new AudioContext() : audioContextRef.current;
       audioContextRef.current = audioContext;
-      if (audioContext.state === "suspended") await audioContext.resume();
+      if (audioContext.state !== "running") await audioContext.resume();
       if (!tunerMountedRef.current || document.hidden) return;
       const oscillator = audioContext.createOscillator();
       const gain = audioContext.createGain();

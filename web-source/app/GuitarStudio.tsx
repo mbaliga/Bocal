@@ -96,7 +96,7 @@ export function GuitarStudio({ reading, listening, onListen }: { reading: Guitar
       context = new AudioContext();
       audioContextRef.current = context;
     }
-    if (context.state === "suspended") void context.resume();
+    if (context.state !== "running") void context.resume();
     return context;
   }
 

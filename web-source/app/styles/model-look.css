@@ -81,6 +81,7 @@ html[data-theme="light"] .model-look-kicker {
 .model-look-chip.is-active {
   color: var(--ink);
   border-color: var(--cyan);
+  background: rgba(8, 254, 213, 0.14); /* engines before Chromium 111 */
   background: color-mix(in srgb, var(--cyan) 14%, var(--panel));
 }
 

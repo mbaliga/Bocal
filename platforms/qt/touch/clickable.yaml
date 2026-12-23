@@ -1,0 +1,17 @@
+# Bocal for Ubuntu Touch. Stage the web files first (platforms/README.md), then
+#   clickable build --arch arm64
+clickable_minimum_required: 8.0.0
+builder: cmake
+framework: ubuntu-touch-24.04-1.x
+kill: bocal
+root_dir: ../../..
+src_dir: ${ROOT}/platforms/qt
+build_dir: ${ROOT}/build/touch/${ARCH_TRIPLET}
+build_args:
+  - -DBOCAL_TARGET=touch
+  - -DCLICK_ARCH=${ARCH}
+  - -DCLICK_FRAMEWORK=${CLICK_FRAMEWORK}
+  - -DCLICK_POLICY_VERSION=${APPARMOR_POLICY}
+dependencies_target:
+  - qtwebengine5-dev
+  - libqt5webchannel5-dev

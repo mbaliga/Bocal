@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>@BOCAL_APP_ID@</id>
+  <name>@BOCAL_NAME@</name>
+  <summary>Tuner and practice room for woodwinds, harmonica, guitar and voice</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>Apache-2.0 AND CC-BY-4.0</project_license>
+  <developer id="com.asystemofcells"><name>A System of Cells</name></developer>
+  <description>
+    <p>A tuner that shows a note once it is sure what it hears, a metronome, recording and analysis, fingerings and a practice log. Works offline. Nothing you play leaves the computer.</p>
+  </description>
+  <launchable type="desktop-id">@BOCAL_APP_ID@.desktop</launchable>
+  <url type="homepage">https://asystemofcells.com</url>
+  <content_rating type="oars-1.1"/>
+</component>

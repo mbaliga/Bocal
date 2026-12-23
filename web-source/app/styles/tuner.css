@@ -32,6 +32,7 @@ html[data-theme="light"] {
 }
 .note-readout-tap:not(:disabled):hover,
 .note-readout-tap:not(:disabled):focus-visible {
+  background: rgba(8, 254, 213, 0.08); /* engines before Chromium 111 */
   background: color-mix(in srgb, var(--cyan) 8%, transparent);
 }
 .note-readout-tap:focus-visible {
@@ -58,6 +59,7 @@ html[data-theme="light"] {
   padding: 6px 11px;
   border-radius: 999px;
   border: 1px solid var(--cyan);
+  background: rgba(8, 254, 213, 0.14); /* engines before Chromium 111 */
   background: color-mix(in srgb, var(--cyan) 14%, transparent);
   color: var(--accent-ink);
   font-size: 0.7812rem;
@@ -86,6 +88,7 @@ html[data-theme="light"] {
 
 /* Pitch-pipe hold hint on the readout tap target. */
 .note-readout-tap.is-piping {
+  background: rgba(8, 254, 213, 0.16); /* engines before Chromium 111 */
   background: color-mix(in srgb, var(--cyan) 16%, transparent);
 }
 .pitch-pipe-hint {

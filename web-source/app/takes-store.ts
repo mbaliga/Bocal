@@ -156,8 +156,8 @@ export async function saveOrShareFile(file: File): Promise<boolean> {
   try {
     const host = typeof window !== "undefined" ? window.bocalHost : undefined;
     if (host) {
-      if (!host.saveFile) throw new Error("This Android build does not support file export. Update Bocal and retry.");
-      if (file.size > MAX_NATIVE_EXPORT_BYTES) throw new Error("This export exceeds the 32 MiB Android transfer limit. Use a shorter recording.");
+      if (!host.saveFile) throw new Error("This version of Bocal cannot save files. Update Bocal and retry.");
+      if (file.size > MAX_NATIVE_EXPORT_BYTES) throw new Error("This export is over the 32 MiB limit. Use a shorter recording.");
       const base64 = await blobToBase64(file);
       if (!host.saveFile(file.name, file.type || "application/octet-stream", base64)) throw new Error("Export could not start. Finish any open save dialog, then retry.");
       return true;

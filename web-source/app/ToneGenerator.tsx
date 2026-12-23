@@ -355,7 +355,7 @@ export function ToneGenerator({
     const epoch = audioEpochRef.current;
     const context = getContext();
     const limiter = limiterRef.current!;
-    if (context.state === "suspended") { try { await context.resume(); } catch { return; } }
+    if (context.state !== "running") { try { await context.resume(); } catch { return; } }
     if (document.hidden || epoch !== audioEpochRef.current || context.state === "closed") return;
 
     const tones = tonesForRoot(rootMidi);
@@ -440,7 +440,7 @@ export function ToneGenerator({
     }
     const context = getContext();
     const limiter = limiterRef.current!;
-    if (context.state === "suspended") void context.resume();
+    if (context.state !== "running") void context.resume();
     const hz = targetHzFor(followMidi, tuningOptions);
     const existing = followVoiceRef.current;
     if (existing && Math.abs(existing.midi - followMidi) < FOLLOW_HYSTERESIS_SEMITONES) {
@@ -480,7 +480,7 @@ export function ToneGenerator({
     if (!exercisePlaying) return undefined;
     const context = getContext();
     const limiter = limiterRef.current!;
-    if (context.state === "suspended") void context.resume();
+    if (context.state !== "running") void context.resume();
 
     const rootMidi = midiFor(exerciseOctave, exerciseRootPc);
     // A loaded library exercise's own pattern/root/range/writtenOffset take

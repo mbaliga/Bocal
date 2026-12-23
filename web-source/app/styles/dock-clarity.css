@@ -57,3 +57,14 @@
   font-family: var(--font-geist-mono);
   font-variant-numeric: tabular-nums;
 }
+
+/* On most phones the top bar did not fit in one row. While the timer runs, its
+   button shows the pause mark and the time (its spoken name stays whole). On
+   phones up to 411 px wide the light and dark switch is left to Settings. */
+@media (max-width: 440px) {
+  .app-shell .session-button[aria-pressed="true"] { font-size: 0; }
+  .app-shell .session-button[aria-pressed="true"] .session-button-time { font-size: 0.875rem; }
+}
+@media (max-width: 411px) {
+  .app-shell .top-actions .theme-toggle { display: none; }
+}
