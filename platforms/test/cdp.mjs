@@ -39,16 +39,25 @@ export async function attach(port, matches, ms = 60000) {
     calls.set(next, { resolve: (value) => { clearTimeout(late); resolve(value); }, reject: (error) => { clearTimeout(late); reject(error); } });
     socket.send(JSON.stringify({ id: next, method, params }));
   });
+  const run = async (expression) => {
+    const { result, exceptionDetails } = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true, userGesture: true });
+    if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
+    return result.value;
+  };
   await send("Runtime.enable");
+  // The list names the address a window is on its way to. Until it is there,
+  // anything put in the page goes with the empty page it replaces.
+  for (;;) {
+    const [address, state] = await run("[location.href, document.readyState]").catch(() => ["", ""]);
+    if (matches(address) && state === "complete") break;
+    if (Date.now() > end) throw new Error(`the page did not load in ${ms} ms: ${address || "no answer"}, ${state}`);
+    await wait(100);
+  }
   return {
     problems,
     send,
+    run,
     close: () => socket.close(),
-    async run(expression) {
-      const { result, exceptionDetails } = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true, userGesture: true });
-      if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
-      return result.value;
-    },
     async tap({ x, y }) {
       const at = { x, y, button: "left", clickCount: 1 };
       await send("Input.dispatchMouseEvent", { ...at, type: "mousePressed" });
