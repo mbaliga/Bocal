@@ -78,8 +78,8 @@ jobs:
           path: qa/reports/platforms/
           if-no-files-found: warn
           retention-days: 7
-      - name: Pictures in the log
-        if: always() && github.event_name == 'pull_request'
+      - name: Pictures in the log, when something failed
+        if: failure()
         run: |
           command -v montage || brew install -q imagemagick
           platforms/test/show-pictures.sh ${{ matrix.family }}

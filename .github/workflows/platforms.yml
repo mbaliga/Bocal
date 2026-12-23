@@ -84,8 +84,8 @@ jobs:
           path: qa/reports/platforms/
           if-no-files-found: warn
           retention-days: 7
-      - name: Pictures in the log
-        if: always() && github.event_name == 'pull_request' && matrix.arch == 'amd64'
+      - name: Pictures in the log, when something failed
+        if: failure()
         run: platforms/test/show-pictures.sh linux
 
   touch-app:
@@ -121,8 +121,8 @@ jobs:
           path: qa/reports/platforms/
           if-no-files-found: warn
           retention-days: 7
-      - name: Pictures in the log
-        if: always() && github.event_name == 'pull_request'
+      - name: Pictures in the log, when something failed
+        if: failure()
         run: platforms/test/show-pictures.sh touch
 
   click:
@@ -223,8 +223,8 @@ jobs:
           path: qa/reports/platforms/
           if-no-files-found: warn
           retention-days: 7
-      - name: Pictures in the log
-        if: always() && github.event_name == 'pull_request'
+      - name: Pictures in the log, when something failed
+        if: failure()
         shell: bash
         run: platforms/test/show-pictures.sh windows
 
