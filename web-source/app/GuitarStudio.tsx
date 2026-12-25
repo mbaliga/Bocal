@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, ChevronLeft, ChevronRight, CircleDot, Ear, Guitar, Mic, Pause, Play, Sparkles, Volume2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useForegroundPause } from "./use-foreground-pause";
 import {
   CHORD_FLOW_BEATS_PER_CHORD,
@@ -72,7 +72,8 @@ export function GuitarStudio({ reading, listening, onListen }: { reading: Guitar
   const [waitForRoot, setWaitForRoot] = useState(true);
   const [tempoBpm, setTempoBpm] = useState<number>(80);
   const rootFrames = useRef(0);
-  const playerStartedAt = useRef<number | null>(null);
+  // The running flow: when it started and the roots heard. One flow is one practice-log entry, however many chords it holds.
+  const flowRef = useRef<{ startedAt: number; roots: string[] } | null>(null);
   // One AudioContext for the whole studio: the follow player's chord-advance
   // clock and the "hear root" preview both run on it, created lazily inside a
   // user gesture (onListen / togglePlayer / hear-root) and closed on unmount.
@@ -149,20 +150,31 @@ export function GuitarStudio({ reading, listening, onListen }: { reading: Guitar
     rootFrames.current = heardRoot ? rootFrames.current + 1 : 0;
     if (rootFrames.current < 3) return;
     rootFrames.current = 0;
-    recordPracticeActivity({ type: "chords", seconds: 12, instrumentId: "guitar", notes: [`${playerChord.root}${Math.floor(reading.midi / 12) - 1}`], label: `${playerChord.name} root heard` });
+    flowRef.current?.roots.push(`${playerChord.root}${Math.floor(reading.midi / 12) - 1}`);
     setPlayerStep((current) => (current + 1) % progression.length);
-  }, [playerChord.name, playerChord.root, playerPlaying, progression.length, reading, waitForRoot]);
+  }, [playerChord.root, playerPlaying, progression.length, reading, waitForRoot]);
+
+  const logFlow = useCallback(() => {
+    const flow = flowRef.current;
+    flowRef.current = null;
+    if (!flow) return;
+    const seconds = (performance.now() - flow.startedAt) / 1000;
+    if (seconds < 1) return;
+    recordPracticeActivity({ type: "chords", seconds, instrumentId: "guitar", notes: flow.roots, label: "Four-chord flow" });
+  }, []);
 
   useEffect(() => {
     return () => {
+      logFlow();
       if (schedulerRef.current !== null) window.clearInterval(schedulerRef.current);
       const context = audioContextRef.current;
       if (context && context.state !== "closed") void context.close();
       audioContextRef.current = null;
     };
-  }, []);
+  }, [logFlow]);
 
   useForegroundPause(() => {
+    logFlow();
     setPlayerPlaying(false);
     rootFrames.current = 0;
     if (schedulerRef.current !== null) window.clearInterval(schedulerRef.current);
@@ -173,19 +185,14 @@ export function GuitarStudio({ reading, listening, onListen }: { reading: Guitar
   });
 
   const togglePlayer = () => {
-    getAudioContext();
-    setPlayerPlaying((current) => {
-      if (!current) playerStartedAt.current = performance.now();
-      if (current) {
-        if (playerStartedAt.current !== null) {
-          recordPracticeActivity({ type: "chords", seconds: (performance.now() - playerStartedAt.current) / 1000, instrumentId: "guitar", label: "Four-chord flow" });
-          playerStartedAt.current = null;
-        }
-        const context = audioContextRef.current;
-        if (context && context.state === "running") void context.suspend();
-      }
-      return !current;
-    });
+    const context = getAudioContext();
+    if (playerPlaying) {
+      logFlow();
+      void context.suspend();
+    } else {
+      flowRef.current = { startedAt: performance.now(), roots: [] };
+    }
+    setPlayerPlaying(!playerPlaying);
   };
 
   const instruction = !reading ? "Play one open string." : stringInTune ? `${activeString.label} is centered.` : stringCents! > 0 ? "Ease it down." : "Bring it up.";

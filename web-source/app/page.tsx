@@ -64,6 +64,9 @@ import {
   type NotationSystem,
 } from "./notation";
 import { PracticeView, PulseView } from "./PracticeTools";
+import { importTimerSessions } from "./practice-data";
+import { finishPracticeTimer, loadPracticeTimer, practiceTimerStatus, savePracticeTimer, type PracticeTimer } from "./practice-timer";
+import { reportRuntimeStatus } from "./runtime-status";
 import {
   loadCustomTemperamentCents,
   serializeCustomTemperamentCents,
@@ -87,7 +90,7 @@ import {
   PRECISION_STORAGE_KEY,
   REFERENCE_HZ_STORAGE_KEY,
   SENSITIVITY_STORAGE_KEY,
-  SESSIONS_STORAGE_KEY,
+  PRACTICE_TIMER_STORAGE_KEY,
   TEMPERAMENT_KEY_STORAGE_KEY,
   TEMPERAMENT_STORAGE_KEY,
   THEME_STORAGE_KEY,
@@ -245,7 +248,8 @@ export default function Home() {
     "written",
   );
   const [keyboardHelpOpen, setKeyboardHelpOpen] = useState(false);
-  const [sessionActive, setSessionActive] = useState(false);
+  const [practiceTimer, setPracticeTimer] = useState<PracticeTimer | null>(null);
+  const sessionActive = practiceTimer !== null;
   const [sessionSeconds, setSessionSeconds] = useState(0);
   const instrument = INSTRUMENTS[instrumentId];
   const tuningOptions = useMemo<TuningOptions>(
@@ -349,25 +353,66 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [theme]);
 
+  // The practice timer. Its start time is stored, so a running timer carries
+  // on after the page or the app closes (practice-timer.ts).
   useEffect(() => {
-    if (!sessionActive) return;
-    const timer = window.setInterval(() => setSessionSeconds((value) => value + 1), 1000);
-    return () => window.clearInterval(timer);
-  }, [sessionActive]);
+    const restore = () => setPracticeTimer(loadPracticeTimer());
+    const first = window.setTimeout(() => {
+      importTimerSessions();
+      restore();
+    }, 0);
+    // Another tab started or stopped it.
+    const follow = (event: StorageEvent) => {
+      if (event.key === PRACTICE_TIMER_STORAGE_KEY) restore();
+    };
+    window.addEventListener("storage", follow);
+    return () => {
+      window.clearTimeout(first);
+      window.removeEventListener("storage", follow);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!practiceTimer) return;
+    let current = practiceTimer;
+    let savedAt = practiceTimer.seenAt;
+    const tick = () => {
+      const now = Date.now();
+      const status = practiceTimerStatus(current, now);
+      if (!status.running) {
+        finishPracticeTimer(current, status.endedAt);
+        setPracticeTimer(null);
+        setSessionSeconds(0);
+        reportRuntimeStatus("Your practice timer stopped when Bocal was last open.");
+        return;
+      }
+      setSessionSeconds(status.seconds);
+      current = { ...current, seenAt: now };
+      if (now - savedAt >= 15_000) {
+        savedAt = now;
+        savePracticeTimer(current);
+      }
+    };
+    const first = window.setTimeout(tick, 0);
+    const timer = window.setInterval(tick, 1000);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(timer);
+    };
+  }, [practiceTimer]);
 
   const toggleSession = () => {
-    if (sessionActive) {
-      try {
-        const existing = JSON.parse(localStorage.getItem(SESSIONS_STORAGE_KEY) ?? "[]");
-        existing.unshift({ date: new Date().toISOString(), seconds: sessionSeconds });
-        localStorage.setItem(SESSIONS_STORAGE_KEY, JSON.stringify(existing.slice(0, 30)));
-        window.dispatchEvent(new Event(SESSIONS_EVENT));
-      } catch {
-        // Device-local history is an enhancement; the session still works without it.
-      }
-      setSessionSeconds(0);
+    const now = Date.now();
+    if (practiceTimer) {
+      finishPracticeTimer(practiceTimer, now);
+      setPracticeTimer(null);
+      window.dispatchEvent(new Event(SESSIONS_EVENT));
+    } else {
+      const started = { startedAt: now, seenAt: now };
+      savePracticeTimer(started);
+      setPracticeTimer(started);
     }
-    setSessionActive((value) => !value);
+    setSessionSeconds(0);
   };
 
   const selectMode = useCallback((nextMode: Mode) => {

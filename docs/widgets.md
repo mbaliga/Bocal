@@ -28,7 +28,7 @@ method, and the shell keeps it:
    refused, `false` goes back to the page, and the widgets keep the last good summary.
 
 The summary (schema version 1) holds: `publishedAt`; the weekly goal; per-day seconds for today and the six
-days before it (all activity, Pulse activity, and the session timer, kept apart as the app keeps them);
+days before it (all practice with shared minutes counted once, and of that the Pulse part and the part timed with the header timer);
 the five newest practice-log rows as **type, length and time only**; when Pulse was last logged; the
 instrument's name, family, pitch, written offset, lab label and lab status (from `instruments.ts`) and its
 chart's own review badge (from `fingering-charts/`); A4 and the temperament's name; up to three songs marked

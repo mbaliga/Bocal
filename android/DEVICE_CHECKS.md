@@ -17,10 +17,11 @@ Start from a fresh install (uninstall any test build first; export takes you wan
    finger, and lights the keys of a chosen note. The page still scrolls when you swipe up on it.
 7. **Takes.** Analyze: record ten seconds, close the app fully, reopen. The take is there and
    plays. Download opens Android's Save As. Delete asks first, then removes it.
-8. **Coach export.** Practice, Coach mode, Export brief: Android's Save As opens and the file is
-   where you put it.
-9. **Widgets.** Add "This week" and "Now studying". They show real minutes after a session, song
-   titles stay hidden until you tap the eye, and a tap opens the matching screen.
+8. **Backup.** Practice, Save backup: Android's Save As opens. Clear the app's storage, open it,
+   Practice, Restore backup, pick the file: the log, songs, settings and takes are back.
+9. **Timer and widgets.** Add "This week" and "Now studying". Start the timer, leave with Back,
+   reopen after a minute: it is still running. Stop it: the log and "This week" show its time.
+   Song titles stay hidden until you tap the eye.
 10. **Ebbflow** (only if it is installed with its reader). It asks to "read your practice in
     Bocal". Allow it: it shows minutes for hours that have ended. Refuse: it shows none.
 11. **Large text.** Set Android's font size to the largest. Every button can still be read and

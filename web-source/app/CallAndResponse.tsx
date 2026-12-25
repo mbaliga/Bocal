@@ -43,7 +43,7 @@ import { INSTRUMENTS, type InstrumentId } from "./instruments";
 import { hzToMidi } from "./music-math";
 import { fullNoteLabel, type NotationSystem } from "./notation";
 import type { PitchHistorySample } from "./pitch-history";
-import { recordPracticeActivity } from "./practice-data";
+import { recordPracticeActivity, stretchesBefore } from "./practice-data";
 import { CALL_RESPONSE_SETTINGS_KEY } from "./storage-keys";
 import "./styles/call-response.css";
 import { usePersistedSetting } from "./usePersistedSetting";
@@ -86,7 +86,7 @@ type Run =
 
 type ShownResult = { result: RoundResult; frames: PitchHistorySample[]; phrase: CallPhrase };
 
-type Session = { phraseId: string; name: string; notes: string[]; instrumentId: string; attempts: number; matchedOn: number | null; startedAt: number; lastAt: number };
+type Session = { phraseId: string; name: string; notes: string[]; instrumentId: string; attempts: number; matchedOn: number | null; rounds: [number, number][] };
 
 /** A pause after a result before an automatic next round, so the result can be read. */
 const AUTO_PAUSE_MS = 2200;
@@ -221,7 +221,9 @@ export function CallAndResponse(props: CallAndResponseProps) {
     const outcome = session.matchedOn === null ? "not yet matched" : `matched on attempt ${session.matchedOn}`;
     recordPracticeActivity({
       type: session.instrumentId === "vocal" ? "vocal" : "tuning",
-      seconds: Math.max(1, (session.lastAt - session.startedAt) / 1000),
+      // Each round is logged where it fell, so waiting between rounds is not counted.
+      seconds: 0,
+      stretches: stretchesBefore(session.rounds, performance.now()),
       instrumentId: session.instrumentId,
       notes: session.notes,
       label: `Play-along: ${session.name}, ${tries}, ${outcome}`,
@@ -241,13 +243,12 @@ export function CallAndResponse(props: CallAndResponseProps) {
         instrumentId: L.instrument.id,
         attempts: 0,
         matchedOn: null,
-        startedAt: roundStartedAtRef.current || now,
-        lastAt: now,
+        rounds: [],
       };
       sessionRef.current = session;
     }
     const attempts = session.attempts + 1;
-    sessionRef.current = { ...session, attempts, lastAt: now, matchedOn: matched && session.matchedOn === null ? attempts : session.matchedOn };
+    sessionRef.current = { ...session, attempts, rounds: [...session.rounds, [roundStartedAtRef.current || now, now]], matchedOn: matched && session.matchedOn === null ? attempts : session.matchedOn };
   }, [flushSession]);
 
   // -- Drawing ---------------------------------------------------------------------------

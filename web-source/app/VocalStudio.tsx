@@ -5,7 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { CallAndResponse } from "./CallAndResponse";
 import { fullNoteLabel, type NotationSystem } from "./notation";
 import type { PitchHistorySample } from "./pitch-history";
-import { recordPracticeActivity } from "./practice-data";
+import { extendRuns, recordPracticeActivity, stretchesBefore } from "./practice-data";
 import "./styles/vocal.css";
 import { VOCAL_RANGE_KEY } from "./storage-keys";
 import { usePersistedSetting } from "./usePersistedSetting";
@@ -98,12 +98,20 @@ export function VocalStudio({
   const [hasStarted, setHasStarted] = useState(false);
   const [completed, setCompleted] = useState<string[]>([]);
   const [saved, setSaved] = useState(false);
+  // When the routine ran (performance.now() pairs); a pause in between is not practice.
+  const runsRef = useRef<[number, number][]>([]);
   // Bundled melodies plus the singer's own, kept by the melody editor and offered to the play-along drill as phrases.
   const [melodies, setMelodies] = useState<Melody[]>(() => BUNDLED_MELODIES.slice());
 
   useEffect(() => {
     if (!running) return;
-    const timer = window.setInterval(() => setElapsedSeconds((seconds) => seconds + 1), 1000);
+    const runs = runsRef.current;
+    const startedAt = performance.now();
+    runs.push([startedAt, startedAt]);
+    const timer = window.setInterval(() => {
+      extendRuns(runs, performance.now(), Number.POSITIVE_INFINITY);
+      setElapsedSeconds((seconds) => seconds + 1);
+    }, 1000);
     return () => window.clearInterval(timer);
   }, [running]);
 
@@ -113,17 +121,20 @@ export function VocalStudio({
       recordPracticeActivity({
         type: "vocal",
         seconds: elapsedSeconds,
+        stretches: stretchesBefore(runsRef.current, performance.now()),
         instrumentId: "vocal",
         notes: ROUTINE_STEPS.filter((step) => completed.includes(step.id)).map((step) => step.label),
         label: "Vocal warm-up",
       });
     }
+    runsRef.current = [];
     setHasStarted(false);
     setSaved(true);
   };
 
   const resetRoutine = () => {
     setRunning(false);
+    runsRef.current = [];
     setElapsedSeconds(0);
     setHasStarted(false);
     setCompleted([]);

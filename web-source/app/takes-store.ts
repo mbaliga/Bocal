@@ -88,6 +88,13 @@ export async function listStoredTakes(): Promise<StoredTake[]> {
     return [];
   }
 }
+/** Every readable take, for a backup. Unlike listStoredTakes it throws when storage cannot be read, so a backup never passes for complete without them. */
+export async function readTakesForBackup(): Promise<StoredTake[]> {
+  const all = await withStore<unknown[]>("readonly", (store, result) => {
+    const request = store.getAll(); request.onsuccess = () => result(request.result);
+  });
+  return all.filter(isStoredTake).map(normalizeStoredTake).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt) || a.id.localeCompare(b.id));
+}
 export async function putStoredTake(take: StoredTake): Promise<boolean> {
   try {
     if (!isStoredTake(take)) throw new Error("Invalid recording metadata.");

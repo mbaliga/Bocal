@@ -9,6 +9,7 @@ WHAT IT DOES
 • Record takes, tag them, compare two, or import an audio file. Turn a single-line recording into notes and export MIDI or MusicXML.
 • Metronome with a gap trainer, saved presets, sequences and a drone.
 • Practice timer, log and weekly goal.
+• Backup and restore from one file you keep.
 • A repeat-after-me drill: Bocal plays a short phrase and shows whether you matched it.
 
 THE INSTRUMENTS

@@ -10,7 +10,7 @@
 >
 > Names: the controls that write a file are labelled **Download** (Analyze take), **Export**
 > (Vocal take), **Export MIDI**, **Export MusicXML**, **Export mine** (saved exercises),
-> **Share my progress** (practice data) and **Share the notes** (transcription text). In the
+> **Share my progress** (practice data), **Save backup** (everything, takes included) and **Share the notes** (transcription text). In the
 > Android shell each opens the system save-file picker ("Save As" below); Share the notes may
 > open a share sheet instead. **Export brief** (Coach) uses the same path.
 

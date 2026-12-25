@@ -57,7 +57,8 @@ tuning summaries above, the results of fingering checks and rhythm taps (the fig
 rating is calculated from), a lesson note, a coach plan (names, focus, assignment and check-in
 date) if you type one, song titles you add, equipment notes, saved exercises, melodies,
 metronome presets and sequences, your vocal range, and your takes with their tags and notes.
-Some lists keep only the most recent entries and drop the oldest once full.
+Some lists keep only the most recent entries and drop the oldest once full; practice-log entries
+beyond the newest 360 are kept as daily totals.
 
 Bocal does not add any encryption of its own to this data. It is protected only by Android's
 app sandbox and, on devices where it is switched on, Android's device storage encryption.
@@ -65,11 +66,11 @@ The app turns off Android's cloud backup, so Android Auto Backup does not copy t
 your Google account. It does not configure Android's phone-to-phone transfer, and on
 some devices that transfer can still carry app data to a new phone.
 
-**Keeping and deleting.** You can delete individual takes, practice-log entries, saved
+**Keeping and deleting.** You can delete individual takes, practice-log entries, the totals of older sessions, saved
 exercises, melodies, metronome presets and sequences, equipment notes, and clear your vocal
 range, inside the app. There is no delete-all button, and some items cannot be removed in the
-app: the lesson note and the coach plan (you can only overwrite them), song titles, saved
-sessions, and the saved tuning summaries, fingering checks and rhythm-tap results that the
+app: the lesson note and the coach plan (you can only overwrite them), song titles, and the
+saved tuning summaries, fingering checks and rhythm-tap results that the
 skill rating is calculated from (deleting a practice-log entry does not remove them). A saved
 take that the app cannot read is not listed and cannot be deleted in the app. Removing
 everything is done with Android's Clear storage for Bocal, or by uninstalling. Neither removes
@@ -111,9 +112,10 @@ A few things you tap hand over to another app, which then has its own policy:
   Update WebView button opens the Google Play page for Android System WebView (in the Play
   Store app, or in your browser if that app is missing).
 - The buttons that save a file (Export on Vocal takes, MIDI, MusicXML and your own exercises,
-  Download on Analyze takes, and Share my progress) open Android's own save-file screen, and
+  Download on Analyze takes, Share my progress, and Save backup) open Android's own save-file screen, and
   Share the notes may open a share sheet instead, so you pick where a file goes. That can be
-  a cloud-backed folder, in which case that service handles the file.
+  a cloud-backed folder, in which case that service handles the file. A backup file holds
+  everything Bocal keeps on the device, your recordings and notes included, and is not encrypted.
 
 Android System WebView, which runs the app's screens, is a part of Android with its own
 settings and policies. Bocal adds nothing to it.

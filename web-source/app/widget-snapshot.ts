@@ -26,14 +26,18 @@ import {
   PRACTICE_ACTIVITY_STORAGE_KEY,
   SONG_WISHLIST_STORAGE_KEY,
   parsePracticeActivities,
+  parsePracticeHistory,
   parseSessions,
   parseSongWishlist,
+  practiceDayKey,
+  practiceSecondsByDay,
   type PracticeActivity,
   type PracticeActivityType,
+  type PracticeHistory,
   type SessionRecord,
   type SongWish,
 } from "./practice-data";
-import { SESSIONS_STORAGE_KEY, WEEKLY_GOAL_STORAGE_KEY } from "./storage-keys";
+import { PRACTICE_HISTORY_STORAGE_KEY, SESSIONS_STORAGE_KEY, WEEKLY_GOAL_STORAGE_KEY } from "./storage-keys";
 import { REFERENCE_HZ_DEFAULT, REFERENCE_HZ_MAX, REFERENCE_HZ_MIN, TEMPERAMENT_PROFILES } from "./tuning";
 
 export const WIDGET_SNAPSHOT_SCHEMA_VERSION = 1;
@@ -48,7 +52,7 @@ export const DEFAULT_WEEKLY_GOAL_MINUTES = 60;
 
 /** Fired after the weekly goal is stored, so the widgets can follow it. */
 export const WEEKLY_GOAL_EVENT = "bocal-weekly-goal";
-/** Fired after the header's session timer stores a run. */
+/** Fired after the header's practice timer stores a run. */
 export const SESSIONS_EVENT = "bocal-sessions";
 /** Fired by the Android shell when a home-screen widget asks to open a workspace. */
 export const HOST_OPEN_EVENT = "bocal:host-open";
@@ -59,11 +63,11 @@ const DATA_EVENTS = ["bocal-practice-activity", "bocal-song-wishlist", WEEKLY_GO
 export type WidgetDay = {
   /** Local calendar day, YYYY-MM-DD, the same key the Practice screen buckets by. */
   date: string;
-  /** Logged practice activity, every type (what the goal ring counts). */
+  /** Logged practice of every type, each minute once (what the goal ring counts). */
   seconds: number;
   /** Of which Pulse (metronome and rhythm drills). */
   pulseSeconds: number;
-  /** The header's session timer, kept separately as the app does. */
+  /** Of which timed with the header's practice timer. */
   timerSeconds: number;
 };
 
@@ -97,6 +101,9 @@ export type WidgetSnapshot = {
 export type WidgetSnapshotInput = {
   now: Date;
   activities: PracticeActivity[];
+  /** Daily totals of entries older than the detailed log. */
+  history?: PracticeHistory;
+  /** Timer runs an older version stored, until importTimerSessions moves them into the log. */
   sessions: SessionRecord[];
   songs: SongWish[];
   weeklyGoalMinutes: number;
@@ -106,19 +113,15 @@ export type WidgetSnapshotInput = {
   temperament: string;
 };
 
-function dayKey(date: Date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
-
 function dayKeyOf(iso: string): string {
   const date = new Date(iso);
-  return Number.isFinite(date.getTime()) ? dayKey(date) : "";
+  return Number.isFinite(date.getTime()) ? practiceDayKey(date) : "";
 }
 
 /** Same window as the Practice screen: today and the six days before it, oldest first. */
 export function widgetWindow(now: Date): string[] {
   return Array.from({ length: WIDGET_SNAPSHOT_DAYS }, (_, index) =>
-    dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (WIDGET_SNAPSHOT_DAYS - 1 - index), 12)));
+    practiceDayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (WIDGET_SNAPSHOT_DAYS - 1 - index), 12)));
 }
 
 function nonNegative(seconds: number) {
@@ -158,15 +161,16 @@ function songTime(song: SongWish) {
 }
 
 export function buildWidgetSnapshot(input: WidgetSnapshotInput): WidgetSnapshot {
-  const days: WidgetDay[] = widgetWindow(input.now).map((date) => ({ date, seconds: 0, pulseSeconds: 0, timerSeconds: 0 }));
+  const all = practiceSecondsByDay(input.activities, input.history);
+  const pulse = practiceSecondsByDay(input.activities, input.history, "rhythm");
+  const timed = practiceSecondsByDay(input.activities, input.history, "session");
+  const days: WidgetDay[] = widgetWindow(input.now).map((date) => ({
+    date,
+    seconds: nonNegative(all.get(date) ?? 0),
+    pulseSeconds: nonNegative(pulse.get(date) ?? 0),
+    timerSeconds: nonNegative(timed.get(date) ?? 0),
+  }));
   const byDate = new Map(days.map((day) => [day.date, day]));
-  for (const activity of input.activities) {
-    const day = byDate.get(dayKeyOf(activity.capturedAt));
-    if (!day) continue;
-    const seconds = nonNegative(activity.seconds);
-    day.seconds += seconds;
-    if (activity.type === "rhythm") day.pulseSeconds += seconds;
-  }
   for (const session of input.sessions) {
     const day = byDate.get(dayKeyOf(session.date));
     if (day) day.timerSeconds += nonNegative(session.seconds);
@@ -261,6 +265,7 @@ function read(storage: StorageReader, key: string): string | null {
 export function readWidgetStorage(storage: StorageReader) {
   return {
     activities: parsePracticeActivities(read(storage, PRACTICE_ACTIVITY_STORAGE_KEY)),
+    history: parsePracticeHistory(read(storage, PRACTICE_HISTORY_STORAGE_KEY)),
     sessions: parseSessions(read(storage, SESSIONS_STORAGE_KEY)),
     songs: parseSongWishlist(read(storage, SONG_WISHLIST_STORAGE_KEY)),
     weeklyGoalMinutes: sanitiseWeeklyGoal(read(storage, WEEKLY_GOAL_STORAGE_KEY)),

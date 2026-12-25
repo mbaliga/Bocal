@@ -30,7 +30,12 @@ export const HISTORY_MODE_STORAGE_KEY = "bocal-tuner-history-mode";
 export const PRECISION_STORAGE_KEY = "bocal-tuner-precision";
 export const KEY_CENTRE_MODE_STORAGE_KEY = "bocal-temperament-key-mode";
 export const DISPLAY_MODE_STORAGE_KEY = "bocal-tuner-display-mode";
+/** Timer runs from before they joined the practice log; read once and removed by practice-data.ts's importTimerSessions. */
 export const SESSIONS_STORAGE_KEY = "bocal-sessions";
+/** The header's running practice timer (JSON, sanitised by practice-timer.ts). Absent when no timer runs. */
+export const PRACTICE_TIMER_STORAGE_KEY = "bocal-practice-timer-v1";
+/** Daily totals of practice-log entries older than the detailed log keeps (JSON, sanitised by practice-data.ts). */
+export const PRACTICE_HISTORY_STORAGE_KEY = "bocal-practice-history-v1";
 export const WEEKLY_GOAL_STORAGE_KEY = "bocal-weekly-goal-minutes";
 export const LESSON_NOTE_STORAGE_KEY = "bocal-lesson-note";
 export const METRONOME_PRESETS_STORAGE_KEY = "bocal-metronome-presets-v1";

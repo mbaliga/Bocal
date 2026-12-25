@@ -213,7 +213,10 @@ fun WebAppScreen(openRequests: HostOpenRequests = remember { HostOpenRequests() 
                         override fun onShowFileChooser(view: WebView?, filePathCallback: ValueCallback<Array<Uri>>?, fileChooserParams: FileChooserParams?): Boolean {
                             pendingFileCallback?.onReceiveValue(null)
                             pendingFileCallback = filePathCallback
-                            val mimeType = fileChooserParams?.acceptTypes?.firstOrNull { it.isNotBlank() && it != "*/*" } ?: "audio/*"
+                            val accepted = fileChooserParams?.acceptTypes.orEmpty().filter { it.isNotBlank() && it != "*/*" }
+                            // A copied .json file often has no type of its own, and the picker
+                            // would grey it out. Show every file; the page checks what it gets.
+                            val mimeType = if (accepted.any { it.contains("json") }) "*/*" else accepted.firstOrNull() ?: "audio/*"
                             try { fileLauncher.launch(mimeType) }
                             catch (_: Exception) { pendingFileCallback?.onReceiveValue(null); pendingFileCallback = null }
                             return true
