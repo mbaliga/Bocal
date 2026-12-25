@@ -21,7 +21,7 @@ as part of the live product.
 | `web-standalone/` | TypeScript/Vite standalone app. `dist/` is the ready-to-host static build (serve over HTTPS — microphone access requires it). |
 | `web-source/` | Next.js/vinext hosted-Sites variant, including the client-only 3D loading boundary. |
 | `web-source-v6/` | Later, divergent iteration of `web-source`. Not a drop-in replacement — see [The v6 source](#the-v6-source). |
-| `android/` | Android WebView shell (version 0.6.0, versionCode 7) hosting `web-source`'s app verbatim — see [Android and model licensing](#android-and-model-licensing). |
+| `android/` | Android WebView shell (1.0.0-rc.1) hosting `web-source`'s app verbatim — see [Android and model licensing](#android-and-model-licensing). |
 | `models/` | 35 original educational woodwind GLBs, plus catalog, generator and validator. |
 | `research/` | 84-row TonalEnergy parity matrix, 10 personas × 5 workflows, source ledger, baseline delta. |
 | `docs/` | Product handoff (MD/DOCX/PDF), saxophone validation and parity spec, alto 3D model brief, music-learning baseline. |
@@ -37,6 +37,8 @@ cd web-source
 npm ci
 npm run dev
 ```
+
+To host it as a website, see [`HOSTING.md`](HOSTING.md) (`npm run build:site`).
 
 Run the standalone build and its browser gates before packaging Android:
 
@@ -69,11 +71,9 @@ standalone build no longer holds — 0.5 replaced those assets entirely.
 
 **Not verified:**
 
-- **No signed release APK/AAB is included.** CI produces a debug APK on pushes, but
-  a Play-acceptable signed AAB requires the upload-keystore secrets named in
-  `android/README.md`. The release workflow now fails closed without those secrets
-  and verifies the signed AAB when they are configured. `android/build-apk.sh`,
-  `verify-apk.sh` and `device-release-check.sh` document the remaining device pass.
+- **No signed release APK/AAB is committed.** The release workflow builds and verifies a
+  signed AAB from the upload-keystore secrets named in `android/README.md`, and fails
+  without them. `android/DEVICE_CHECKS.md` is the remaining pass on a phone.
 - **The 35 in-house 3D models are educational reference geometry, not repair or CAD
   models.** Only the alto saxophone has a core note map. Other instruments expose
   recognizable parts and controls but must not be presented as certified fingering
@@ -99,7 +99,8 @@ described in earlier versions of this document have been deleted as dead code �
 nothing reachable from `MainActivity` ever loaded them, and removing them took the
 debug APK from ~34 MB to ~19 MB. `INTERNET` is absent from standard builds; the
 unfinished optional shared-session beta has a separate beta build type that needs it;
-`RECORD_AUDIO` and `VIBRATE` remain the only permissions, and `allowBackup` is now
+`RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS` (WebView audio capture, granted at install)
+and `VIBRATE` are the only permissions, and `allowBackup` is now
 `false`.
 
 The web app's own saxophone and oboe 3D labs inline **two** detailed third-party
@@ -107,6 +108,30 @@ glTF models (alto sax, Howarth oboe) as base64 inside `app.html` — see
 `web-source/public/models/ATTRIBUTION.md` for licences and credits. The clarinet
 model referenced in earlier drafts of this repository was CC-BY-NC-4.0 (no
 commercial use) and is not shipped.
+
+## Sharing with Ebbflow (rhythm feed)
+
+The Android app is a producer of `rhythm-feed/1` (the contract lives in
+`mbaliga/Shared-Libraries-asoc`, `docs/RHYTHM_FEED.md`), so another app the person
+chooses, such as Ebbflow, can see how much they practise and when.
+
+- **What is shared:** two totals per clock hour, `bocal.practice.minutes` (minutes
+  practised, split into the hours they fell in) and `bocal.sessions` (practice
+  sessions started in that hour). Nothing else: no instruments, pieces, notes,
+  labels, recordings or scores. A session is one entry in the practice log, sent
+  from the page as its start and end time only.
+- **On the phone only.** The totals sit in a small database in Bocal's own storage
+  and are served by a read-only `ContentProvider`. Nothing goes over the network.
+- **Nothing is read until the person allows it.** Bocal defines its own *dangerous*
+  permission, `<applicationId>.permission.READ_RHYTHM_FEED`; Android asks the person
+  in a system dialog when a reader wants it, and they can take it back in Settings.
+  This defines a permission for other apps; Bocal itself requests no new one.
+- An hour's totals are served only once that hour has ended. Deleting or editing an
+  entry in the practice log does not change totals already written.
+
+The producer code is vendored, unchanged, in
+`android/app/src/main/java/com/asystemofcells/rhythmfeed/` and must stay in sync
+with rhythm-feed 0.1.0.
 
 ## The v6 source
 

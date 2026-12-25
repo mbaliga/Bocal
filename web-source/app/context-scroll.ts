@@ -36,9 +36,9 @@ export function revealSection(id: string, options: { focus: boolean }): () => vo
 }
 
 /**
- * Keeps a view that owns its own state in step with a seat the dock pill
- * chose. `seat` is the value the pill holds (undefined when the view is used
- * without a pill); `current` is what the view is showing now. A new `seat`
+ * Keeps a view that owns its own state in step with a segment the phone dock
+ * chose. `seat` is the value the dock's second level holds (undefined when the
+ * view is used without it); `current` is what the view is showing now. A new `seat`
  * is applied through `apply` only when it differs from `current`; a change
  * the view makes by itself (its own buttons) is reported through `report`.
  * Nothing is reported on mount, so a stored seat is not overwritten by the

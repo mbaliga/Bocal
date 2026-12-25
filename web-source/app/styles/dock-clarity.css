@@ -1,0 +1,59 @@
+/* Dock clarity (review fixes). The phone portrait arc dock lives in
+   arc-dock.css and is icons only; this file only:
+   - keeps inactive tab names (.arc-label, ArcDock.tsx) out of the phone
+     dock, portrait and landscape, where only the active name rides the arc;
+   - names every destination in the tablet side dock and rail;
+   - styles the practice timer's elapsed time. */
+
+/* Inactive tab names are for the tablet side dock only. */
+.mobile-nav.is-arc button .arc-label { display: none; }
+
+/* Tablet side dock (681 px and wider, not short landscape): each name was a
+   chip that only appeared on hover, which a touch screen never does, so only
+   the active seat was named. Every seat now shows its name under the icon. */
+@media (min-width: 681px) and (min-height: 561px) {
+  .app-shell .mobile-nav button {
+    width: 58px;
+    height: 58px;
+    border-radius: 18px;
+    gap: 3px;
+    align-content: center;
+  }
+  .app-shell .mobile-nav.is-arc button .arc-label { display: block; }
+  .app-shell .mobile-nav button span,
+  .app-shell .mobile-nav button:hover span,
+  .app-shell .mobile-nav button.is-active span {
+    position: static;
+    opacity: 1;
+    transform: none;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: 0.6875rem;
+    line-height: 1;
+  }
+}
+
+/* Tablet rail (681-980 px): the icons used to stand alone, with the name
+   only in a hover title that touch screens never show. */
+@media (min-width: 681px) and (max-width: 980px) {
+  .side-rail .rail-button {
+    flex-direction: column;
+    gap: 3px;
+    height: auto;
+    min-height: 56px;
+    padding: 6px 0;
+  }
+  .side-rail .rail-button span {
+    display: block;
+    font-size: 0.6875rem;
+    line-height: 1.1;
+  }
+}
+
+/* The practice timer button carries the elapsed time while it runs. */
+.session-button-time {
+  font-family: var(--font-geist-mono);
+  font-variant-numeric: tabular-nums;
+}

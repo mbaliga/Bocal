@@ -22,11 +22,16 @@ defensively as `window.bocalHost?.…`:
   background to the page's light/dark theme.
 - `setKeepAwake(on)` -- toggles `FLAG_KEEP_SCREEN_ON` while the tuner,
   metronome or drone is running.
-- `saveFile(name, mime, base64)` -- writes into `MediaStore` Downloads; the
+- `saveFile(name, mime, base64)` -- opens Android's own Save As screen; the
   web app falls back to its `<a download>` path when this bridge is absent
   (i.e. in a regular browser).
 - `openExternal(url)` -- opens `http(s)` URLs in the system browser (model
   credit links, reference sources).
+- `publishWidgetSnapshot(json)` -- the home-screen widgets' practice summary
+  (`web-source/app/widget-snapshot.ts`), validated and kept under
+  `noBackupFilesDir`; see `docs/widgets.md`.
+- `takeOpenRequest()` -- the workspace a widget tap asked to open, handed over
+  once (the page also listens for a `bocal:host-open` event).
 
 `WebAppScreen` also forwards `ON_PAUSE`/`ON_RESUME` lifecycle events: on pause
 it calls `webView.onPause()` and dispatches a `bocal:host-pause` DOM event so
@@ -41,7 +46,8 @@ metronome/tone generator); nothing restarts automatically on resume.
   `https://appassets.androidplatform.net`, opens `http(s)` navigations in the
   system browser instead of loading them in-app, and recovers from renderer
   process death by destroying and recreating the WebView.
-- The standard manifest declares only `RECORD_AUDIO` and `VIBRATE` -- no `INTERNET` --
+- The standard manifest declares only `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS` (WebView
+  audio capture; a normal permission with no prompt) and `VIBRATE` -- no `INTERNET` --
   and `android:allowBackup="false"` (practice history and takes are the app's
   own local data and should not go through Android Auto Backup).
 - The WebView is padded by `WindowInsets.systemBars` so the page draws below

@@ -24,6 +24,16 @@ if missing:
     raise SystemExit("Invalid AAB; missing: " + ", ".join(missing))
 if not any(name.startswith("base/dex/") and name.endswith(".dex") for name in names):
     raise SystemExit("Invalid AAB; no base dex files found")
+
+# The listing and the Data safety answers promise no network access and no
+# advertising ID. This is the merged manifest, so it also covers libraries.
+with zipfile.ZipFile(path) as archive:
+    manifest = archive.read("base/manifest/AndroidManifest.xml")
+if b"android.permission.RECORD_AUDIO" not in manifest:
+    raise SystemExit("Could not read the permissions in the merged manifest")
+for permission in ("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE", "com.google.android.gms.permission.AD_ID"):
+    if permission.encode() in manifest:
+        raise SystemExit(f"The bundle asks for {permission}, which Bocal promises not to do")
 PY
 
 if ! command -v jarsigner >/dev/null 2>&1; then

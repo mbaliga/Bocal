@@ -4,6 +4,7 @@ import {
   Award,
   Activity,
   Archive,
+  ArchiveRestore,
   BookOpen,
   Check,
   CircleDot,
@@ -25,19 +26,25 @@ import {
   Waves,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type FormEvent } from "react";
+import { createBackup, parseBackup, readFileText, restoreBackup } from "./backup";
 import {
   addSongWish,
   COMPLETED_PRACTICE_STORAGE_KEY,
   deletePracticeActivity,
+  deletePracticeHistory,
   parsePracticeActivities,
+  parsePracticeHistory,
   parseSongWishlist,
   PRACTICE_ACTIVITY_STORAGE_KEY,
+  practiceDayKey,
+  practiceSecondsByDay,
   SONG_WISHLIST_STORAGE_KEY,
   updatePracticeActivity,
   updateSongWish,
   type PracticeActivity,
   type PracticeActivityType,
+  type PracticeHistory,
   type SongWish,
 } from "./practice-data";
 import { saveOrShareFile } from "./takes-store";
@@ -50,7 +57,8 @@ import {
 } from "./skill-rating";
 // Imported (not redeclared) from storage-keys.ts, per the wave-2 plan's
 // "PulseView.tsx/PracticeTools.tsx (import only)" note.
-import { LESSON_NOTE_STORAGE_KEY, SESSIONS_STORAGE_KEY, WEEKLY_GOAL_STORAGE_KEY } from "./storage-keys";
+import { LESSON_NOTE_STORAGE_KEY, PRACTICE_HISTORY_STORAGE_KEY, WEEKLY_GOAL_STORAGE_KEY } from "./storage-keys";
+import { WEEKLY_GOAL_EVENT } from "./widget-snapshot";
 import "./styles/practice.css";
 
 // PulseView used to live in this file; it moved to its own module (see
@@ -82,20 +90,6 @@ const ACTIVITY_COLORS: Record<PracticeActivityType, string> = {
   vocal: "#c4a7ff",
 };
 
-type SessionRecord = { date: string; seconds: number; note?: string };
-
-/** `bocal-sessions`: hand-edited or corrupt data must never reach `.reduce` in weekFromSessions, so anything short of a plain array of {date, seconds} is dropped rather than trusted. */
-function parseSessions(raw: string | null): SessionRecord[] {
-  try {
-    const parsed = JSON.parse(raw ?? "[]");
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((item): item is SessionRecord =>
-      Boolean(item) && typeof item === "object" && typeof item.date === "string" && typeof item.seconds === "number" && Number.isFinite(item.seconds));
-  } catch {
-    return [];
-  }
-}
-
 /** `bocal-completed-practice-v1`: same shape guard as parseSessions, so a bad value can't crash `completed.includes(...)` in render. */
 function parseCompleted(raw: string | null): string[] {
   try {
@@ -106,27 +100,21 @@ function parseCompleted(raw: string | null): string[] {
   }
 }
 
-function dayKey(date: Date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
-
-function weekFromSessions(sessions: SessionRecord[]) {
+/** Today and the six days before it, oldest first, with the seconds practised on each. */
+function lastSevenDays(secondsByDay: Map<string, number>) {
   const now = new Date();
   return Array.from({ length: 7 }, (_, index) => {
     const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (6 - index), 12);
-    const key = dayKey(date);
-    const seconds = sessions.reduce((sum, session) => {
-      const captured = new Date(session.date);
-      return Number.isFinite(captured.getTime()) && dayKey(captured) === key ? sum + Math.max(0, session.seconds) : sum;
-    }, 0);
-    return { key, day: date.toLocaleDateString(undefined, { weekday: "narrow" }), minutes: Math.round(seconds / 60) };
+    const key = practiceDayKey(date);
+    const seconds = secondsByDay.get(key) ?? 0;
+    return { key, day: date.toLocaleDateString(undefined, { weekday: "narrow" }), seconds, minutes: Math.round(seconds / 60) };
   });
 }
 
-/** Day bucket for a logged activity, matching the keys weekFromSessions emits. */
+/** Day bucket for a logged activity, matching the keys lastSevenDays emits. */
 function activityDayKey(activity: PracticeActivity) {
   const captured = new Date(activity.capturedAt);
-  return Number.isFinite(captured.getTime()) ? dayKey(captured) : "";
+  return Number.isFinite(captured.getTime()) ? practiceDayKey(captured) : "";
 }
 
 /** "12 min", "1h 05m", or an em dash for nothing yet -- sized for the day orbit chips. */
@@ -142,17 +130,20 @@ export function PracticeView({
   onOpenTuner,
   onOpenSax,
   onOpenPulse,
+  instrumentId,
 }: {
   onOpenTuner: () => void;
   onOpenSax: () => void;
   onOpenPulse: () => void;
+  /** The chosen instrument; the guitar-only chord pattern is listed only for guitar. */
+  instrumentId?: string;
 }) {
   const [completed, setCompleted] = useState<string[]>([]);
   const [note, setNote] = useState("");
   const [savedNote, setSavedNote] = useState("");
   const [shareMessage, setShareMessage] = useState("");
-  const [sessions, setSessions] = useState<SessionRecord[]>([]);
   const [activities, setActivities] = useState<PracticeActivity[]>([]);
+  const [history, setHistory] = useState<PracticeHistory>({});
   const [songWishes, setSongWishes] = useState<SongWish[]>([]);
   const [songTitle, setSongTitle] = useState("");
   const [weeklyGoal, setWeeklyGoal] = useState(60);
@@ -163,8 +154,8 @@ export function PracticeView({
     // (private browsing) or one key can hold hand-edited/corrupt JSON, and
     // neither case should blank out the other five restores along with it.
     const restore = () => {
-      try { setSessions(parseSessions(localStorage.getItem(SESSIONS_STORAGE_KEY))); } catch { /* ignore */ }
       try { setActivities(parsePracticeActivities(localStorage.getItem(PRACTICE_ACTIVITY_STORAGE_KEY))); } catch { /* ignore */ }
+      try { setHistory(parsePracticeHistory(localStorage.getItem(PRACTICE_HISTORY_STORAGE_KEY))); } catch { /* ignore */ }
       try { setSongWishes(parseSongWishlist(localStorage.getItem(SONG_WISHLIST_STORAGE_KEY))); } catch { /* ignore */ }
       try { setCompleted(parseCompleted(localStorage.getItem(COMPLETED_PRACTICE_STORAGE_KEY))); } catch { /* ignore */ }
       try { setWeeklyGoal(Number(localStorage.getItem(WEEKLY_GOAL_STORAGE_KEY) ?? 60)); } catch { /* ignore */ }
@@ -185,14 +176,14 @@ export function PracticeView({
     };
   }, []);
 
-  const week = useMemo(() => weekFromSessions(sessions), [sessions]);
-  const totalMinutes = useMemo(() => week.reduce((sum, day) => sum + day.minutes, 0), [week]);
-  const daysPlayed = useMemo(() => week.filter((day) => day.minutes > 0).length, [week]);
+  // One record behind every number on this screen: the log (which the header
+  // timer joins) plus the daily totals of its oldest entries, with time that
+  // several tools shared counted once.
+  const secondsByDay = useMemo(() => practiceSecondsByDay(activities, history), [activities, history]);
+  const week = useMemo(() => lastSevenDays(secondsByDay), [secondsByDay]);
+  const totalMinutes = useMemo(() => Math.round(week.reduce((sum, day) => sum + day.seconds, 0) / 60), [week]);
+  const activeDays = useMemo(() => week.filter((day) => day.seconds > 0).length, [week]);
   const skillRating = useMemo(() => calculateSkillRating(skillEvidence), [skillEvidence]);
-  const activityWeek = useMemo(() => week.map((day) => ({
-    ...day,
-    seconds: activities.filter((activity) => activityDayKey(activity) === day.key).reduce((sum, activity) => sum + activity.seconds, 0),
-  })), [activities, week]);
   // Matches the neighbouring Days/streak cards, which are also windowed to
   // the last 7 days: mixing an all-time total in here under a "this week"
   // label made the two cards on this screen silently disagree about what
@@ -201,35 +192,33 @@ export function PracticeView({
   const activitiesByType = useMemo(() => (Object.keys(ACTIVITY_LABELS) as PracticeActivityType[])
     .map((type) => ({
       type,
-      seconds: activities.filter((activity) => activity.type === type && weekDayKeys.has(activityDayKey(activity))).reduce((sum, activity) => sum + activity.seconds, 0),
+      seconds: [...practiceSecondsByDay(activities, history, type)].reduce((sum, [key, seconds]) => (weekDayKeys.has(key) ? sum + seconds : sum), 0),
     }))
-    .filter((item) => item.seconds > 0), [activities, weekDayKeys]);
+    .filter((item) => item.seconds > 0), [activities, history, weekDayKeys]);
   const notes = useMemo(() => Object.entries(activities.flatMap((activity) => activity.notes ?? []).reduce<Record<string, number>>((counts, noteName) => {
     counts[noteName] = (counts[noteName] ?? 0) + 1;
     return counts;
   }, {})).sort((left, right) => right[1] - left[1]).slice(0, 6), [activities]);
-  const activeDays = useMemo(() => activityWeek.filter((day) => day.seconds > 0).length, [activityWeek]);
-  const activityMinutes = useMemo(() => Math.round(activityWeek.reduce((sum, day) => sum + day.seconds, 0) / 60), [activityWeek]);
-  const goalProgress = Math.min(100, Math.round((activityMinutes / Math.max(1, weeklyGoal)) * 100));
+  const goalProgress = Math.min(100, Math.round((totalMinutes / Math.max(1, weeklyGoal)) * 100));
   // Counted over every stored activity (not just the 7-day window shown
   // elsewhere on this screen), and starting at yesterday rather than today:
   // a player who practised the six days before today, but hasn't yet opened
   // Bocal today, should see their real streak rather than "0 day streak"
   // until they do.
   const currentStreak = useMemo(() => {
-    const daysWithActivity = new Set(activities.map(activityDayKey).filter(Boolean));
+    const daysWithActivity = new Set([...secondsByDay.keys(), ...activities.map(activityDayKey).filter(Boolean)]);
     const today = new Date();
-    const todayKey = dayKey(today);
+    const todayKey = practiceDayKey(today);
     let streak = 0;
     let cursor = daysWithActivity.has(todayKey) ? 0 : 1;
     for (;;) {
       const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - cursor, 12);
-      if (!daysWithActivity.has(dayKey(date))) break;
+      if (!daysWithActivity.has(practiceDayKey(date))) break;
       streak += 1;
       cursor += 1;
     }
     return streak;
-  }, [activities]);
+  }, [activities, secondsByDay]);
   const saveNote = () => {
     const clean = note.trim();
     if (!clean) return;
@@ -238,15 +227,16 @@ export function PracticeView({
     try { localStorage.setItem(LESSON_NOTE_STORAGE_KEY, clean); } catch { /* Non-critical local enhancement. */ }
   };
   const exportData = () => {
-    const payload = { schemaVersion: 2, exportedAt: new Date().toISOString(), sessions, activities, songWishes, lessonNote: savedNote, completed, skillEvidence, skillRating };
+    const sessions = activities.filter((activity) => activity.type === "session").map((activity) => ({ date: activity.capturedAt, seconds: activity.seconds }));
+    const payload = { schemaVersion: 2, exportedAt: new Date().toISOString(), sessions, activities, olderDays: history, songWishes, lessonNote: savedNote, completed, skillEvidence, skillRating };
     const json = JSON.stringify(payload, null, 2);
     const file = new File([json], "bocal-practice-data.json", { type: "application/json" });
     // A short human-readable line rides along with the file. What the player
     // usually wants is to send this to a teacher, and a teacher opening a
     // message that is only a JSON attachment learns nothing from the preview.
     const summary =
-      `Bocal practice export · ${totalMinutes} focused minutes over ${daysPlayed} ` +
-      `${daysPlayed === 1 ? "day" : "days"} in the last week · ` +
+      `Bocal practice export · ${totalMinutes} focused minutes over ${activeDays} ` +
+      `${activeDays === 1 ? "day" : "days"} in the last week · ` +
       `${skillRating.evidence.acceptedPitchFrames} accepted pitch frames.`;
 
     // Android has its own system Save As picker with bounded transfer and
@@ -256,7 +246,8 @@ export function PracticeView({
     // it whenever the native bridge is present rather than falling through
     // to that download.
     if (typeof window !== "undefined" && window.bocalHost) {
-      void saveOrShareFile(file).then(() => setShareMessage("Saved."));
+      // The system picker reports the result itself; "Saved." here would be a guess.
+      void saveOrShareFile(file).then((started) => setShareMessage(started ? "Choose where to save it." : ""));
       return;
     }
 
@@ -273,11 +264,11 @@ export function PracticeView({
           // Dismissing the sheet is a decision, not a failure. Anything else
           // falls back to the same save path so the data is never trapped in the app.
           if (error instanceof DOMException && error.name === "AbortError") return;
-          void saveOrShareFile(file).then(() => setShareMessage("Saved to your downloads."));
+          void saveOrShareFile(file).then((started) => setShareMessage(started ? "Saved to your downloads." : ""));
         });
       return;
     }
-    void saveOrShareFile(file).then(() => setShareMessage("Saved to your downloads."));
+    void saveOrShareFile(file).then((started) => setShareMessage(started ? "Saved to your downloads." : ""));
   };
   const addWish = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -285,7 +276,7 @@ export function PracticeView({
     addSongWish(songTitle);
     setSongTitle("");
   };
-  const chordFlowProgress = Math.min(100, activities.filter((activity) => activity.type === "chords").length * 25);
+  const chordFlowProgress = Math.min(100, activities.reduce((chords, activity) => (activity.type === "chords" ? chords + Math.max(1, activity.notes?.length ?? 0) : chords), 0) * 25);
   const toggleComplete = (id: string) => setCompleted((current) => {
     const next = current.includes(id) ? current.filter((item) => item !== id) : [...current, id];
     try { localStorage.setItem(COMPLETED_PRACTICE_STORAGE_KEY, JSON.stringify(next)); } catch { /* Optional local checklist persistence. */ }
@@ -294,6 +285,8 @@ export function PracticeView({
   const changeWeeklyGoal = (next: number) => {
     setWeeklyGoal(next);
     try { localStorage.setItem(WEEKLY_GOAL_STORAGE_KEY, String(next)); } catch { /* Optional local goal persistence. */ }
+    // The Android home-screen widgets show minutes against this goal.
+    window.dispatchEvent(new Event(WEEKLY_GOAL_EVENT));
   };
 
   return (
@@ -326,12 +319,12 @@ export function PracticeView({
         <section className="week-card">
           <div className="practice-card-head"><div><span className="card-kicker"><Activity size={14} /> Last seven days</span><h2>{totalMinutes} focused minutes</h2></div><span className="trend-chip">Device data</span></div>
           <div className="week-chart">{week.map((item) => <div key={item.key}><i style={{ height: `${Math.max(4, item.minutes / Math.max(24, ...week.map((day) => day.minutes)) * 100)}%` }} className={item.minutes === 0 ? "is-empty" : ""} /><span>{item.day}</span></div>)}</div>
-          <div className="week-summary"><span><strong>{daysPlayed}</strong> days played</span><span><strong>{skillRating.evidence.acceptedPitchFrames}</strong> accepted pitch frames</span></div>
+          <div className="week-summary"><span><strong>{activeDays}</strong> days played</span><span><strong>{skillRating.evidence.acceptedPitchFrames}</strong> accepted pitch frames</span></div>
         </section>
       </div>
 
       <section className="practice-goal-card" aria-labelledby="practice-goal-title">
-        <div className="practice-goal-copy"><span className="card-kicker"><Target size={14} /> Gentle goal</span><h2 id="practice-goal-title">A little structure, no guilt.</h2><p>{activityMinutes ? `${activityMinutes} focused minutes are logged this week.` : "Set a small weekly target and let the record build naturally."}</p></div>
+        <div className="practice-goal-copy"><span className="card-kicker"><Target size={14} /> Gentle goal</span><h2 id="practice-goal-title">A little structure, no guilt.</h2><p>{totalMinutes ? `${totalMinutes} focused minutes are logged this week.` : "Set a small weekly target and let the record build naturally."}</p></div>
         <div className="goal-ring" style={{ "--goal-progress": `${goalProgress}%` } as CSSProperties}><strong>{goalProgress}%</strong><small>of {weeklyGoal} min</small></div>
         <div className="goal-stats"><span><Award size={15} /><strong>{currentStreak}</strong><small>day streak</small></span><span><Activity size={15} /><strong>{activeDays}</strong><small>active days</small></span></div>
         <label className="goal-picker"><span>Weekly target</span><select value={weeklyGoal} onChange={(event) => changeWeeklyGoal(Number(event.target.value))}>{[30, 60, 90, 120, 180].map((minutes) => <option key={minutes} value={minutes}>{minutes} minutes</option>)}</select></label>
@@ -340,21 +333,21 @@ export function PracticeView({
       <section className="practice-visualizer" aria-labelledby="practice-map-title">
         <header className="practice-visualizer-head"><div><span className="card-kicker"><Activity size={14} /> Practice map</span><h2 id="practice-map-title">See the shape of your work.</h2><p>Every completed Bocal tool records locally. The circles show days, the bars show practice type, and the notes show what the tuner or chord player heard.</p></div><span className="local-chip"><Archive size={12} /> Device data</span></header>
         <div className="practice-map-grid">
-          <article className="day-orbit-card"><span>Days</span><div className="day-orbit">{activityWeek.map((day) => <div key={day.key} className={day.seconds ? "is-active" : ""} style={{ "--day-size": `${Math.max(30, Math.min(100, 28 + Math.sqrt(day.seconds) * 5))}%` } as CSSProperties}><i /><strong>{day.day}</strong><small>{minuteLabel(day.seconds)}</small></div>)}</div><p>{activeDays ? `${activeDays} active ${activeDays === 1 ? "day" : "days"} recorded this week.` : "Your first completed tool will light up this week."}</p></article>
+          <article className="day-orbit-card"><span>Days</span><div className="day-orbit">{week.map((day) => <div key={day.key} className={day.seconds ? "is-active" : ""} style={{ "--day-size": `${Math.max(30, Math.min(100, 28 + Math.sqrt(day.seconds) * 5))}%` } as CSSProperties}><i /><strong>{day.day}</strong><small>{minuteLabel(day.seconds)}</small></div>)}</div><p>{activeDays ? `${activeDays} active ${activeDays === 1 ? "day" : "days"} recorded this week.` : "Your first completed tool will light up this week."}</p></article>
           <article className="type-distribution-card"><span>Types · this week</span>{activitiesByType.length ? <div className="type-distribution">{activitiesByType.map((item) => <div key={item.type}><span>{ACTIVITY_LABELS[item.type]}</span><i><b style={{ width: `${Math.max(7, item.seconds / Math.max(...activitiesByType.map((entry) => entry.seconds)) * 100)}%`, background: ACTIVITY_COLORS[item.type] }} /></i><strong>{minuteLabel(item.seconds)}</strong></div>)}</div> : <EmptyInsight text="Finish a tuning, pulse or chord flow to build this picture." />}</article>
           <article className="note-distribution-card"><span>Notes</span>{notes.length ? <div className="note-cloud">{notes.map(([noteName, count], index) => <span key={noteName} style={{ "--note-weight": `${Math.max(0.78, 1.28 - index * 0.09)}` } as CSSProperties}><b>{noteName}</b><small>{count}x</small></span>)}</div> : <EmptyInsight text="Clear tuner frames and chord roots appear here after you play." />}</article>
           <article className="gentle-win-card"><Sparkles size={17} /><span>Small win</span><strong>{activeDays ? "You made room for music this week." : "Your next two minutes count."}</strong><p>{activeDays ? "Keep the next session tiny and specific. Consistency is more useful than a streak counter." : "Start a tuner, pulse or chord flow. Bocal will remember the work, not guilt you into it."}</p></article>
         </div>
       </section>
 
-      <PracticeLog activities={activities} />
+      <PracticeLog activities={activities} history={history} />
 
       <CoachBoard />
 
       <div className="practice-lower-grid">
-        <section className="repertoire-card">
+        <section className="repertoire-card" id="ctx-practice-songs">
           <div className="list-card-head"><div><span className="card-kicker"><Music2 size={14} /> Repertoire</span><h2>In the shed</h2></div><span className="local-chip"><Archive size={12} /> Local</span></div>
-          <RepertoireRow title="Four-chord flow" meta="Original Bocal practice pattern · guitar" progress={chordFlowProgress} status="Playable" />
+          {instrumentId === "guitar" && <RepertoireRow title="Four-chord flow" meta="Original Bocal practice pattern · guitar" progress={chordFlowProgress} status="Playable" />}
           {songWishes.slice(0, 3).map((wish) => <RepertoireRow key={wish.id} title={wish.title} meta="Local title only · add your own licensed chart or audio" progress={wish.progress ?? 0} status={wish.status === "studying" ? "Studying" : "Wishlist"} onProgress={(progress) => updateSongWish(wish.id, { progress, status: progress > 0 ? "studying" : wish.status })} onStatus={() => updateSongWish(wish.id, { status: wish.status === "studying" ? "wishlist" : "studying" })} />)}
           {!songWishes.length && <RepertoireRow title="No songs saved yet" meta="Add a title you want to work on. Bocal does not include unlicensed scores, tabs or audio." progress={0} status="Wishlist" />}
           <form className="song-wishlist-form" onSubmit={addWish}>
@@ -372,7 +365,71 @@ export function PracticeView({
 
         <EquipmentLog />
       </div>
+
+      <BackupCard hasData={activities.length > 0} />
     </div>
+  );
+}
+
+/** Everything Bocal keeps on this device, in one file, and back again (backup.ts). */
+function BackupCard({ hasData }: { hasData: boolean }) {
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  const save = async () => {
+    setBusy(true);
+    setMessage("");
+    try {
+      const { file, takes, takesLeftOut } = await createBackup();
+      const started = await saveOrShareFile(file);
+      const left = takesLeftOut === "unreadable"
+        ? " Recordings could not be read and are not in this file."
+        : takesLeftOut > 0
+          ? ` ${takesLeftOut} of ${takes + takesLeftOut} recordings did not fit. Save ${takesLeftOut === 1 ? "it" : "them"} from Analyze or Vocal.`
+          : "";
+      setMessage(started ? `${window.bocalHost ? "Choose where to save it." : "Saved to your downloads."}${left}` : "");
+    } catch {
+      setMessage("The backup could not be made.");
+    }
+    setBusy(false);
+  };
+
+  const restore = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      const backup = parseBackup(await readFileText(file));
+      if (!backup) setMessage("This is not a Bocal backup file.");
+      else if (!hasData || window.confirm("Restore this backup? Its sessions, songs and recordings are added to yours. Notes and settings are replaced.")) {
+        const result = await restoreBackup(backup);
+        if (!result.saved) setMessage("Not enough space on this device. Nothing was changed.");
+        else {
+          setMessage(result.takesFailed ? `Restored, except ${result.takesFailed} ${result.takesFailed === 1 ? "recording" : "recordings"}. Free some space and restore again.` : "Restored.");
+          // Every screen reads its settings when it opens, so start afresh.
+          window.setTimeout(() => window.location.reload(), result.takesFailed ? 5000 : 1200);
+        }
+      }
+    } catch {
+      setMessage("This file could not be read.");
+    }
+    setBusy(false);
+  };
+
+  return (
+    <section className="equipment-card backup-card" id="ctx-practice-backup" aria-labelledby="practice-backup-title">
+      <div className="list-card-head"><div><span className="card-kicker"><Archive size={14} /> Backup</span><h2 id="practice-backup-title">Keep a copy</h2></div></div>
+      <p>One file with your practice, songs, notes, settings and recordings.</p>
+      <input ref={inputRef} className="visually-hidden" type="file" accept="application/json,.json" aria-label="Backup file to restore" tabIndex={-1} onChange={(event) => void restore(event)} />
+      <div className="coach-actions">
+        <button type="button" className="button secondary" disabled={busy} onClick={() => void save()}><Save size={14} /> Save backup</button>
+        <button type="button" className="button secondary" disabled={busy} onClick={() => inputRef.current?.click()}><ArchiveRestore size={14} /> Restore backup</button>
+      </div>
+      {message && <p role="status">{message}</p>}
+    </section>
   );
 }
 
@@ -465,7 +522,7 @@ function activityTimeLabel(capturedAt: string) {
   const date = new Date(capturedAt);
   if (!Number.isFinite(date.getTime())) return "Unknown time";
   const now = new Date();
-  const sameDay = dayKey(date) === dayKey(now);
+  const sameDay = practiceDayKey(date) === practiceDayKey(now);
   const time = date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
   return sameDay ? time : `${date.toLocaleDateString(undefined, { month: "short", day: "numeric" })}, ${time}`;
 }
@@ -476,9 +533,10 @@ function activityTimeLabel(capturedAt: string) {
  * and a delete per row -- the practice map above shows the shape of the
  * work; this is the actual record behind it. Shows the most recent
  * PRACTICE_LOG_PAGE_SIZE entries with a "show more" step rather than every
- * stored entry at once, since a long-running device can hold up to 360.
+ * stored entry at once, since a long-running device can hold up to 360. One
+ * last row stands for the entries older than that, kept as daily totals.
  */
-function PracticeLog({ activities }: { activities: PracticeActivity[] }) {
+function PracticeLog({ activities, history }: { activities: PracticeActivity[]; history: PracticeHistory }) {
   const [visibleCount, setVisibleCount] = useState(PRACTICE_LOG_PAGE_SIZE);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingLabel, setEditingLabel] = useState("");
@@ -500,6 +558,10 @@ function PracticeLog({ activities }: { activities: PracticeActivity[] }) {
   };
 
   const visible = activities.slice(0, visibleCount);
+  const older = Object.values(history).reduce((sum, day) => ({ entries: sum.entries + day.entries, seconds: sum.seconds + day.seconds }), { entries: 0, seconds: 0 });
+  const removeOlder = () => {
+    if (window.confirm("Delete the totals of your older sessions? Your streak and past minutes will no longer include them.")) deletePracticeHistory();
+  };
 
   return (
     <section className="practice-log-card" id="ctx-practice-log" aria-labelledby="practice-log-title">
@@ -551,6 +613,13 @@ function PracticeLog({ activities }: { activities: PracticeActivity[] }) {
               Show {Math.min(PRACTICE_LOG_PAGE_SIZE, activities.length - visible.length)} more
             </button>
           )}
+          {older.entries > 0 && activities.length === visible.length && (
+            <div className="practice-log-row practice-log-older">
+              <span className="practice-log-dot" style={{ "--dot-color": ACTIVITY_COLORS.session } as CSSProperties} aria-hidden="true" />
+              <div className="practice-log-detail"><strong>Older sessions</strong><span>{older.entries} · {minuteLabel(older.seconds)} · daily totals</span></div>
+              <span className="practice-log-actions"><button type="button" onClick={removeOlder} aria-label="Delete older session totals"><Trash2 size={13} /></button></span>
+            </div>
+          )}
         </>
       )}
     </section>
@@ -575,7 +644,11 @@ function CoachBoard() {
     if (typeof window === "undefined") return EMPTY_COACH_PLAN;
     try {
       const stored = JSON.parse(localStorage.getItem(COACH_PLAN_KEY) ?? "null");
-      return stored && typeof stored === "object" ? { ...EMPTY_COACH_PLAN, ...stored } : EMPTY_COACH_PLAN;
+      if (!stored || typeof stored !== "object") return EMPTY_COACH_PLAN;
+      const plan: CoachPlan = { ...EMPTY_COACH_PLAN };
+      for (const field of ["coachName", "studentName", "focus", "assignment", "checkIn"] as const) if (typeof stored[field] === "string") plan[field] = stored[field];
+      if (Array.isArray(stored.capabilities)) plan.capabilities = stored.capabilities.filter((item: unknown) => typeof item === "string");
+      return plan;
     } catch { return EMPTY_COACH_PLAN; }
   });
   const [saved, setSaved] = useState(false);
@@ -589,8 +662,9 @@ function CoachBoard() {
   };
   const exportPlan = () => {
     const payload = JSON.stringify({ schemaVersion: 1, exportedAt: new Date().toISOString(), ...plan }, null, 2);
-    const url = URL.createObjectURL(new Blob([payload], { type: "application/json" }));
-    const link = document.createElement("a"); link.href = url; link.download = "bocal-coach-brief.json"; link.click(); URL.revokeObjectURL(url);
+    // Same path as every other export: a plain download link does nothing in
+    // the Android app, which needs its own Save As screen.
+    void saveOrShareFile(new File([payload], "bocal-coach-brief.json", { type: "application/json" }));
   };
 
   return (

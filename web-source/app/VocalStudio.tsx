@@ -5,7 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { CallAndResponse } from "./CallAndResponse";
 import { fullNoteLabel, type NotationSystem } from "./notation";
 import type { PitchHistorySample } from "./pitch-history";
-import { recordPracticeActivity } from "./practice-data";
+import { extendRuns, recordPracticeActivity, stretchesBefore } from "./practice-data";
 import "./styles/vocal.css";
 import { VOCAL_RANGE_KEY } from "./storage-keys";
 import { usePersistedSetting } from "./usePersistedSetting";
@@ -98,12 +98,20 @@ export function VocalStudio({
   const [hasStarted, setHasStarted] = useState(false);
   const [completed, setCompleted] = useState<string[]>([]);
   const [saved, setSaved] = useState(false);
+  // When the routine ran (performance.now() pairs); a pause in between is not practice.
+  const runsRef = useRef<[number, number][]>([]);
   // Bundled melodies plus the singer's own, kept by the melody editor and offered to the play-along drill as phrases.
   const [melodies, setMelodies] = useState<Melody[]>(() => BUNDLED_MELODIES.slice());
 
   useEffect(() => {
     if (!running) return;
-    const timer = window.setInterval(() => setElapsedSeconds((seconds) => seconds + 1), 1000);
+    const runs = runsRef.current;
+    const startedAt = performance.now();
+    runs.push([startedAt, startedAt]);
+    const timer = window.setInterval(() => {
+      extendRuns(runs, performance.now(), Number.POSITIVE_INFINITY);
+      setElapsedSeconds((seconds) => seconds + 1);
+    }, 1000);
     return () => window.clearInterval(timer);
   }, [running]);
 
@@ -113,17 +121,20 @@ export function VocalStudio({
       recordPracticeActivity({
         type: "vocal",
         seconds: elapsedSeconds,
+        stretches: stretchesBefore(runsRef.current, performance.now()),
         instrumentId: "vocal",
         notes: ROUTINE_STEPS.filter((step) => completed.includes(step.id)).map((step) => step.label),
         label: "Vocal warm-up",
       });
     }
+    runsRef.current = [];
     setHasStarted(false);
     setSaved(true);
   };
 
   const resetRoutine = () => {
     setRunning(false);
+    runsRef.current = [];
     setElapsedSeconds(0);
     setHasStarted(false);
     setCompleted([]);
@@ -364,14 +375,14 @@ export function VocalStudio({
     <div className="content-wrap vocal-studio">
       <header className="section-heading">
         <div>
-          <p className="eyebrow">Vocal · singing</p>
+          <p className="eyebrow">Lab · Vocal</p>
           <h1>Find the centre of your voice.</h1>
           <p>Follow a short, self-paced warm-up. The graph draws the pitch you sing as you sing it, and the Tune view keeps its own note display and history. Bocal does not rate vocal technique.</p>
         </div>
         <button className="button primary" onClick={onOpenTune}><Crosshair size={16} /> Open live tuner</button>
       </header>
 
-      <section className="vocal-stage" id="ctx-vocal-graph" aria-labelledby="vocal-stage-title">
+      <section className="vocal-stage" aria-labelledby="vocal-stage-title">
         <header className="vocal-stage-head">
           <div>
             <span className="vocal-stage-kicker"><Mic2 size={14} /> Live pitch</span>
@@ -463,7 +474,7 @@ export function VocalStudio({
         )}
       </section>
 
-      <section className="vocal-routine" id="ctx-vocal-warmups" aria-labelledby="vocal-routine-title">
+      <section className="vocal-routine" aria-labelledby="vocal-routine-title">
         <header className="vocal-routine-head">
           <div><span className="card-kicker"><Mic2 size={15} /> Guided warm-up · self-paced</span><h2 id="vocal-routine-title">Three easy steps</h2><p>Pause between steps whenever you need. Keep every sound in a comfortable range.</p></div>
           <div className="vocal-routine-clock" aria-live="off"><small>SESSION</small><strong>{elapsedLabel}</strong></div>

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import "../scripts/workers-in-node.mjs";
 
 test("renders Bocal metadata without the temporary preview marker", async () => {
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);

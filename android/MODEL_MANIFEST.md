@@ -1,4 +1,4 @@
-# Bocal Android 0.6 — Model Manifest
+# Bocal Android — Model Manifest
 
 ## Runtime policy
 

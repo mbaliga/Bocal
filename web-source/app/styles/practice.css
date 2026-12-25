@@ -167,3 +167,18 @@
   color: var(--cyan);
   border-color: var(--cyan);
 }
+
+.practice-log-older {
+  margin-top: 8px;
+}
+
+.backup-card {
+  margin-top: 15px;
+}
+
+.backup-card p {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}

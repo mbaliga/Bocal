@@ -1,12 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- WebView audio capture uses this to route the microphone. Normal permission: granted at install, no prompt. -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
+    <!-- rhythm-feed/1: an app the person chooses (such as Ebbflow) may read Bocal's practice
+         totals on the phone, only after the person grants this in a system dialog. -->
+    <permission
+        android:name="${applicationId}.permission.READ_RHYTHM_FEED"
+        android:protectionLevel="dangerous"
+        android:label="@string/rhythm_feed_permission_label"
+        android:description="@string/rhythm_feed_permission_description" />
+
     <application
-        android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:allowBackup="false"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.Bocal"
@@ -23,5 +34,106 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Read-only, on-phone practice totals (minutes and sessions per hour); no content. -->
+        <provider
+            android:name="com.asystemofcells.rhythmfeed.RhythmFeedProvider"
+            android:authorities="${applicationId}.rhythmfeed"
+            android:exported="true"
+            android:readPermission="${applicationId}.permission.READ_RHYTHM_FEED">
+            <meta-data android:name="com.asystemofcells.rhythm_feed" android:value="1" />
+        </provider>
+        <!-- Home-screen widgets (docs/widgets.md). Providers are exported so any launcher
+             can bind them; they redraw from the summary the web app publishes and never
+             touch the network. TIME_SET, TIMEZONE_CHANGED and LOCALE_CHANGED are system
+             broadcasts that redraw dates and words. -->
+        <receiver
+            android:name=".widget.ThisWeekWidget"
+            android:exported="true"
+            android:label="@string/widget_week_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_week_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.TuneWidget"
+            android:exported="true"
+            android:label="@string/widget_tune_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_tune_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.NowStudyingWidget"
+            android:exported="true"
+            android:label="@string/widget_studying_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_studying_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.PracticeLogWidget"
+            android:exported="true"
+            android:label="@string/widget_log_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_log_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.PulseWidget"
+            android:exported="true"
+            android:label="@string/widget_pulse_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_pulse_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.InstrumentWidget"
+            android:exported="true"
+            android:label="@string/widget_instrument_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_instrument_info" />
+        </receiver>
+        <!-- The widgets' own actions (title toggle, midnight redraw): Bocal's pending intents only. -->
+        <receiver
+            android:name=".widget.WidgetActionReceiver"
+            android:exported="false" />
     </application>
 </manifest>

@@ -28,8 +28,9 @@
   }
 }
 /* Reuse the existing 4:1 arc on the selected phone-landscape edge. Instrument
-   switching and settings remain available in the header; the duplicate upper
-   dock row is omitted in this short layout. Portrait is untouched. */
+   switching and settings remain available in the header; the portrait arc
+   dock's second level and floating button are not shown in this short layout
+   (arc-dock.css). Portrait is untouched. */
 @media (orientation: landscape) and (min-height: 200px) and (max-height: 520px) {
   .app-shell { padding-bottom: 16px; }
   .app-shell.nav-left .main-stage { padding-left: calc(25dvh + 12px); padding-right: 0; }
@@ -46,8 +47,7 @@
     left: auto; right: 8px; transform-origin: top right;
     transform: rotate(-90deg) translate(50%, -100%); --dock-counter-turn: 90deg;
   }
-  .app-shell .mobile-dock::before,
-  .app-shell .mobile-dock .dock-top { display: none; }
+  .app-shell .mobile-dock::before { display: none; }
   .app-shell .mobile-nav.is-arc button,
   .app-shell .mobile-nav.is-arc button.is-active,
   .app-shell .mobile-nav.is-arc button.is-active:active {

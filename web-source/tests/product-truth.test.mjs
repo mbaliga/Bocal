@@ -17,7 +17,10 @@ test("tuner starts blank and exposes its lock policy", async () => {
   // check is that the readout is wired to those presets (and that their
   // *default* choice -- medium/normal -- still resolves to the same numbers
   // the tuner always shipped with) rather than a literal string match.
-  assert.match(tunerView, /Noise gate · \{SENSITIVITY_PRESETS\[sensitivity\]\.acquireFrames\}-frame lock · \{DAMPING_PRESETS\[damping\]\.holdMs\} ms dropout hold/);
+  // Since the clarity review it is plain words in a "How the tuner decides"
+  // disclosure rather than "Noise gate · N-frame lock · N ms dropout hold".
+  assert.match(tunerView, /It shows a note after \{SENSITIVITY_PRESETS\[sensitivity\]\.acquireFrames\} matching readings in a row, and keeps it on screen for \{DAMPING_PRESETS\[damping\]\.holdMs\} ms if the sound drops out\./);
+  assert.doesNotMatch(tunerView, /dropout hold|lock threshold/);
   assert.match(engine, /medium: \{ acquireFrames: 3, switchFrames: 3, minimumConfidence: 0\.88 \}/);
   assert.match(engine, /normal: \{ holdMs: 550, smoothingAlpha: 0\.22, smoothingAlphaHigh: 0\.34 \}/);
   assert.doesNotMatch(source, /You tend to arrive slightly flat/);
@@ -64,7 +67,7 @@ test("spatial learning keeps active contacts visible with key-only glow", async 
   const lab = await readFile(new URL("../app/SaxophoneLab.tsx", import.meta.url), "utf8");
   const canvas = await readFile(new URL("../app/ImportedInstrumentCanvas.tsx", import.meta.url), "utf8");
   assert.match(lab, /Key glow/);
-  assert.match(lab, /Bronze study · key glows aligned to the reference mesh/);
+  assert.match(lab, /Bronze study · glows sit on the model&apos;s keys/);
   assert.match(canvas, /\(active \|\| showFingeringGuides\)/);
   assert.match(canvas, /CanvasTexture/);
   assert.match(canvas, /SpriteMaterial/);
@@ -98,8 +101,11 @@ test("first run uses an immersive instrument gallery and replayable onboarding",
   // the clarinet now ships the same way -- its old "Not shipping" status
   // was already false the day the chart made it a real instrument in the
   // app, since a 2D chart needs no licensed model at all.
-  assert.match(experience, /Fingering chart · no 3D model yet/);
-  assert.match(experience, /Fingering chart · 3D model not licensed/);
+  // Each entry now leads with what the player gets ("Tuner + ..."); the
+  // caveat follows. The clarinet's "3D model not licensed" read as a warning
+  // about the app, so it says what flute and bassoon say.
+  assert.match(experience, /Tuner \+ fingering chart · no 3D model yet/);
+  assert.equal((experience.match(/Tuner \+ fingering chart · no 3D model yet/g) ?? []).length, 3);
   assert.doesNotMatch(experience, /Not shipping · commercial licence required/);
   assert.match(experience, /availableId: "clarinet"/);
   // The "Learn" onboarding step used to show identical "rotate the
@@ -140,7 +146,7 @@ test("analysis exposes local waveform, spectrum, and take recording without fake
   assert.match(source, /Spectrum/);
   assert.match(source, /MediaRecorder/);
   assert.match(source, /doesn’t grade your tone/i);
-  assert.match(source, /stay in this browser/i);
+  assert.match(source, /recorded takes stay on this device/i);
 });
 
 test("harmonics view no longer claims tone quality (embouchure/reed) from partial cents drift", async () => {
@@ -159,6 +165,8 @@ test("tuner exposes a calibrated tone generator and precision choices", async ()
   assert.match(source, /Waveform|waveform/);
   assert.match(source, /Synthetic reference voice/);
   assert.match(tunerView, /Ultra ±2¢/);
+  // The ¢ sign is explained once, under the cents scale.
+  assert.match(tunerView, /Cents \(¢\) off the note\. 100 cents make one semitone\./);
 });
 
 test("practice tools include measured metronome drills, goals, coach mode and song progress", async () => {
@@ -218,5 +226,37 @@ test("the lab tab is named for what the chosen instrument actually has, never a 
   const codeOnly = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
   assert.doesNotMatch(codeOnly, /["'`]3D lab["'`]/);
   assert.match(source, /function navLabelFor\(/);
-  assert.match(source, /labTier === "chart"\) return "Chart"/);
+  // One name for the destination on every instrument ("Lab"); the per-tier
+  // names (Chart, Vocal, Strings) gave players several names for one place.
+  assert.doesNotMatch(codeOnly, /return "(Chart|Vocal|Strings)"/);
+  assert.match(source, /\{ id: "sax", label: "Lab"/);
+});
+
+test("Settings carries the licence notices of the open-source parts that ship", async () => {
+  const { OPEN_SOURCE_NOTICES } = await import("../app/open-source-notices.ts");
+  const settings = await readFile(new URL("../app/DownloadCenter.tsx", import.meta.url), "utf8");
+  assert.match(settings, /OPEN_SOURCE_NOTICES\.map/);
+  for (const [name, file] of [["React", "react"], ["three.js", "three"], ["Lucide icons", "lucide-react"]]) {
+    const shipped = (await readFile(new URL(`../node_modules/${file}/LICENSE`, import.meta.url), "utf8")).trim();
+    assert.equal(OPEN_SOURCE_NOTICES.find((notice) => notice.name === name)?.text, shipped, `${name}'s notice matches its package`);
+  }
+  assert.match(OPEN_SOURCE_NOTICES.find((notice) => notice.name.startsWith("Geist"))?.text ?? "", /SIL OPEN FONT LICENSE Version 1\.1/);
+});
+
+test("exports go through the shared save path, so none is a dead button in the Android app", async () => {
+  for (const name of ["PracticeTools.tsx", "AnalysisView.tsx", "VocalTakes.tsx", "TranscribePanel.tsx", "exercise-library.ts"]) {
+    const source = await readFile(new URL(`../app/${name}`, import.meta.url), "utf8");
+    assert.doesNotMatch(source, /\.download\s*=/, `${name} makes its own download link`);
+  }
+});
+
+test("project notes and planned instruments are hidden from the Android app and the hosted site", async () => {
+  const settings = await readFile(new URL("../app/DownloadCenter.tsx", import.meta.url), "utf8");
+  const picker = await readFile(new URL("../app/InstrumentExperience.tsx", import.meta.url), "utf8");
+  const build = await readFile(new URL("../app/player-build.ts", import.meta.url), "utf8");
+  assert.match(build, /window\.bocalHost/);
+  assert.match(build, /meta\[name="bocal-build"\]\[content="site"\]/);
+  assert.match(settings, /useState\(\(\) => !isPlayerBuild\(\)\)/);
+  assert.match(picker, /\{!isPlayerBuild\(\) && <OtherInstrumentCollection \/>\}/);
+  assert.match(settings, /\{showProjectNotes && <>/);
 });

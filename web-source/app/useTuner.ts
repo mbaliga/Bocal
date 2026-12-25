@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CaptureRequestGate } from "./take-policy";
 import { useForegroundPause } from "./use-foreground-pause";
+import { AudioStartTimeoutError, primeAudioContext, waitUntilRunning } from "./audio-start";
 import {
   DAMPING_PRESETS,
   SENSITIVITY_PRESETS,
@@ -23,7 +24,7 @@ import {
   summarizeTunerSession,
   withTunerSession,
 } from "./skill-rating";
-import { recordPracticeActivity } from "./practice-data";
+import { extendRuns, recordPracticeActivity, stretchesBefore } from "./practice-data";
 import { publishCallHost, type CallHost, type PhraseTone } from "./call-host";
 
 export type PitchReading = {
@@ -106,6 +107,8 @@ export const LEVEL_FLOOR_DBFS = -60;
 const PEAK_HOLD_MS = 1000;
 const CLIP_SAMPLE_THRESHOLD = 0.98;
 const CLIP_HOLD_MS = 1500;
+/** A rest or breath up to this long is still playing; a longer silence is not logged as practice. */
+const PLAYING_PAUSE_MS = 3000;
 const LEVEL_IDLE: LevelMeter = { dbfs: LEVEL_FLOOR_DBFS, peakDbfs: LEVEL_FLOOR_DBFS, clipped: false };
 
 /** RMS (full-scale amplitude, 0-1) to dBFS, floored at LEVEL_FLOOR_DBFS rather than -Infinity at rms=0. */
@@ -218,7 +221,7 @@ export function useTuner(instrument: InstrumentProfile, options: UseTunerOptions
     trackerRef.current?.configure(trackerOptions);
   }, [trackerOptions]);
 
-  const tunerEvidenceRef = useRef<{ startedAt: number; cents: number[]; midiNotes: number[] } | null>(null);
+  const tunerEvidenceRef = useRef<{ startedAt: number; cents: number[]; midiNotes: number[]; heard: [number, number][] } | null>(null);
 
   // Read from a ref inside the sampling loop below, rather than closing over
   // `options.tuning` at the moment the loop started, so changing the
@@ -327,10 +330,11 @@ export function useTuner(instrument: InstrumentProfile, options: UseTunerOptions
     const capture = tunerEvidenceRef.current;
     tunerEvidenceRef.current = null;
     if (!capture) return;
+    const now = performance.now();
     const summary = summarizeTunerSession(
       capture.cents,
       capture.midiNotes,
-      performance.now() - capture.startedAt,
+      now - capture.startedAt,
     );
     if (!summary) return;
     try {
@@ -339,7 +343,9 @@ export function useTuner(instrument: InstrumentProfile, options: UseTunerOptions
       window.dispatchEvent(new Event("bocal-skill-evidence"));
       recordPracticeActivity({
         type: "tuning",
-        seconds: summary.durationMs / 1000,
+        // Playing time, not listening time: silence between notes is left out.
+        seconds: 0,
+        stretches: stretchesBefore(capture.heard, now),
         instrumentId: instrument.id,
         notes: summary.midiNotes.map((midi) => fullNoteLabel(midi, "western")),
         label: `${instrument.shortName} tuner session`,
@@ -446,16 +452,23 @@ export function useTuner(instrument: InstrumentProfile, options: UseTunerOptions
     let acquiredStream: MediaStream | null = null;
     let acquiredContext: AudioContext | null = null;
     try {
+      // Create and resume the AudioContext now, while this tap still counts
+      // as a user gesture. On a fresh Android install the microphone prompt
+      // can outlast the browser's activation window, and a context first
+      // resumed after it may never start.
+      const primed = primeAudioContext(audioContextRef.current, () => new AudioContext());
+      const audioContext = primed.context;
+      acquiredContext = audioContext;
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: { autoGainControl: false, echoCancellation: false, noiseSuppression: false },
       });
       acquiredStream = stream;
-      if (!stillCurrent()) { stream.getTracks().forEach((track) => track.stop()); return; }
-      const audioContext = !audioContextRef.current || audioContextRef.current.state === "closed"
-        ? new AudioContext()
-        : audioContextRef.current;
-      acquiredContext = audioContext;
-      if (audioContext.state === "suspended") await audioContext.resume();
+      if (!stillCurrent()) {
+        stream.getTracks().forEach((track) => track.stop());
+        if (audioContext !== audioContextRef.current) void audioContext.close().catch(() => undefined);
+        return;
+      }
+      await waitUntilRunning(primed);
       if (!stillCurrent()) {
         stream.getTracks().forEach((track) => track.stop());
         if (audioContext !== audioContextRef.current) void audioContext.close().catch(() => undefined);
@@ -491,7 +504,7 @@ export function useTuner(instrument: InstrumentProfile, options: UseTunerOptions
       trackerRef.current!.reset();
       pitchHistoryRef.current.clear();
       vocalChannel.source.clear();
-      tunerEvidenceRef.current = { startedAt: performance.now(), cents: [], midiNotes: [] };
+      tunerEvidenceRef.current = { startedAt: performance.now(), cents: [], midiNotes: [], heard: [] };
       let lastAnalysisAt = Number.NEGATIVE_INFINITY;
       // Every accepted 30ms sample tick used to call setTrackerReading with a
       // fresh object (so it never bails out of a re-render) and setReading,
@@ -554,6 +567,7 @@ export function useTuner(instrument: InstrumentProfile, options: UseTunerOptions
             if (nextTrackerReading.accepted && tunerEvidenceRef.current) {
               tunerEvidenceRef.current.cents.push(nextReading.cents);
               tunerEvidenceRef.current.midiNotes.push(nextReading.concertMidi);
+              extendRuns(tunerEvidenceRef.current.heard, now, PLAYING_PAUSE_MS);
               setAcceptedFrames(tunerEvidenceRef.current.cents.length);
               setPitchTrace((current) => [...current, nextReading.cents].slice(-18));
             }
@@ -604,6 +618,10 @@ export function useTuner(instrument: InstrumentProfile, options: UseTunerOptions
       // is wrong for a missing device, a device already in use, or a
       // browser without any audio input at all (engineering.md: "Every
       // getUserMedia failure is reported as a permission problem").
+      if (error instanceof AudioStartTimeoutError) {
+        setMicMessage("The microphone is ready, but audio did not start. Tap the start button again.");
+        return;
+      }
       const name = error instanceof DOMException ? error.name : "";
       setMicMessage(
         name === "NotAllowedError" || name === "SecurityError"

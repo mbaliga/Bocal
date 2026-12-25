@@ -46,3 +46,4 @@ Thumbs.db
 android/app/src/main/assets/www/app.html
 qa/reports/
 __pycache__/
+web-source/site-dist/

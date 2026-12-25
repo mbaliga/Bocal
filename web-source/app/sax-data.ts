@@ -216,8 +216,8 @@ const oct = (keys: SaxKeyId[]) => ["octave", ...keys] as SaxKeyId[];
  * alto-specific: it is keyed on written pitch and applies across the family.
  *
  * One real gap remains: while the standard written range (B♭3 through F♯6)
- * is teacher-checked, the altissimo entries appended after it (G6 through
- * C7) are not -- see the `review` field and the block comment above the
+ * follows published references (no teacher has reviewed it), the altissimo entries (G6 through
+ * C7) are unverified -- see the `review` field and the block comment above the
  * altissimo section below.
  *
  * Baritone's low A (written A3) is included as a single `instrument:

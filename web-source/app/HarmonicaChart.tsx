@@ -1,8 +1,9 @@
 "use client";
 
-import { ArrowLeft, ChevronLeft, ChevronRight, Lightbulb, Mic, ShieldAlert, ShieldQuestion, Volume2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Lightbulb, Mic, ShieldAlert, ShieldQuestion, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./styles/harmonica.css";
+import "./styles/lab-clarity.css";
 import StaffNote from "./StaffNote";
 import { useSeatSync } from "./context-scroll";
 import { centerNoteInStrip } from "./horizontal-scroll";
@@ -45,7 +46,7 @@ export type HarmonicaChartProps = {
   reading: HarmonicaTunerReading | null;
   listening: boolean;
   onListen: () => void;
-  /** Chromatic only: the slide position ("out" | "in") the dock pill holds, and how the chart reports its own change. Both optional. */
+  /** Chromatic only: the slide position ("out" | "in") the phone dock holds, and how the chart reports its own change. Both optional. */
   seat?: string;
   onSeatChange?: (next: string) => void;
 };
@@ -126,8 +127,8 @@ function HarmonicaChartBody({
     if (twin) setSelectedId(twin.id);
   }, [chart, shown.hole, shown.breath, slideView]);
 
-  // The dock pill's Slide out / Slide in seats and the chart's own slide
-  // toggle are one switch; a chart that cannot slide ignores the pill.
+  // The phone dock's Slide out / Slide in segments and the chart's own slide
+  // toggle are one switch; a chart that cannot slide ignores the dock.
   useSeatSync<string>(
     isChromatic && (seat === "in" || seat === "out") ? seat : undefined,
     slideView ? "in" : "out",
@@ -270,14 +271,14 @@ function HarmonicaChartBody({
     <div className="sax-lab-view chart-lab-view harmonica-lab">
       <header className="lab-header">
         <div>
-          <button className="back-link" onClick={onBack}><ArrowLeft size={15} /> Tuner</button>
+          <button className="back-link" onClick={onBack}>Go to Tune</button>
           <p className="eyebrow">Harmonica chart · {instrument.name}</p>
           <h1>See which hole, and which breath.</h1>
           <p>Pick a note, or tap a hole on the comb. Blow is the top row and draw the bottom row; bends are listed under the note they bend down from.</p>
         </div>
       </header>
 
-      <div className="harmonica-chart" id="ctx-lab-chart" ref={containerRef} tabIndex={-1}>
+      <div className="harmonica-chart" ref={containerRef} tabIndex={-1}>
         <div className="chart-review-badge"><ShieldQuestion size={13} /> {chart.review}</div>
         <p className="harmonica-caveat">{chart.caveat}</p>
 
@@ -290,8 +291,10 @@ function HarmonicaChartBody({
               </select>
             </label>
           )}
+          {/* Hidden on a phone in portrait, where the dock's Slide out / Slide
+              in segments are the one control (lab-clarity.css). */}
           {isChromatic && (
-            <button className={`harmonica-toggle${slideView ? " is-on" : ""}`} aria-pressed={slideView} onClick={toggleSlide}>
+            <button className={`harmonica-toggle harmonica-slide-toggle${slideView ? " is-on" : ""}`} aria-pressed={slideView} onClick={toggleSlide}>
               Slide in (a semitone up)
             </button>
           )}

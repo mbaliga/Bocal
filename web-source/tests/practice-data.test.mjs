@@ -27,6 +27,7 @@ const {
   parseSongWishlist,
   addSongWish,
   updateSongWish,
+  practiceSpanForHost,
   PRACTICE_ACTIVITY_STORAGE_KEY,
   SONG_WISHLIST_STORAGE_KEY,
 } = await import("../app/practice-data.ts");
@@ -216,4 +217,34 @@ test("updateSongWish is a no-op for an unknown id", () => {
   updateSongWish("does-not-exist", { status: "studying" });
   const after = store.get(SONG_WISHLIST_STORAGE_KEY);
   assert.deepEqual(JSON.parse(before), JSON.parse(after));
+});
+
+// ---------------------------------------------------------------------------
+// rhythm feed hand-off (Android host only)
+// ---------------------------------------------------------------------------
+
+test("practiceSpanForHost turns an ended activity into start/end times, and skips empty ones", () => {
+  assert.deepEqual(
+    practiceSpanForHost({ capturedAt: "2026-01-01T10:30:00.000Z", seconds: 90 }),
+    { startMs: Date.parse("2026-01-01T10:28:30.000Z"), endMs: Date.parse("2026-01-01T10:30:00.000Z") },
+  );
+  assert.equal(practiceSpanForHost({ capturedAt: "2026-01-01T10:30:00.000Z", seconds: 0 }), null);
+  assert.equal(practiceSpanForHost({ capturedAt: "not a date", seconds: 30 }), null);
+});
+
+test("recordPracticeActivity hands only the two times to the Android host", () => {
+  installStorageStub();
+  const calls = [];
+  globalThis.window.bocalHost = { rhythmPracticeEnded: (...args) => { calls.push(args); return true; } };
+  recordPracticeActivity({ id: "r1", capturedAt: "2026-01-01T10:00:00.000Z", type: "chords", seconds: 60, instrumentId: "guitar", notes: ["C4"], label: "Secret song" });
+  assert.deepEqual(calls, [[Date.parse("2026-01-01T09:59:00.000Z"), Date.parse("2026-01-01T10:00:00.000Z")]]);
+  assert.ok(calls[0].every((value) => typeof value === "number"));
+});
+
+test("recordPracticeActivity still logs when the host bridge is missing or throws", () => {
+  const { store } = installStorageStub();
+  recordPracticeActivity({ id: "n1", capturedAt: "2026-01-01T10:00:00.000Z", type: "rhythm", seconds: 30 });
+  globalThis.window.bocalHost = { rhythmPracticeEnded: () => { throw new Error("bridge gone"); } };
+  recordPracticeActivity({ id: "n2", capturedAt: "2026-01-01T10:01:00.000Z", type: "rhythm", seconds: 30 });
+  assert.equal(parsePracticeActivities(store.get(PRACTICE_ACTIVITY_STORAGE_KEY)).length, 2);
 });

@@ -1,0 +1,58 @@
+/* Tuner clarity (review fixes). The idle readout is an empty state, not a
+   grey skeleton bar; the cents scale names its unit; the lock rules sit in a
+   disclosure instead of a line of engine terms. */
+.note-name.is-empty .note-empty-label {
+  display: block;
+  font-size: 1.375rem;
+  line-height: 1.2;
+  letter-spacing: 0;
+  font-weight: 500;
+  color: var(--muted);
+  padding: 18px 0 6px;
+}
+.scale-unit {
+  margin: 6px 0 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.pitch-detail.is-idle span {
+  font-family: inherit;
+  text-align: center;
+}
+details.lock-policy { display: block; }
+details.lock-policy summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+}
+details.lock-policy summary::-webkit-details-marker { display: none; }
+details.lock-policy p { margin: 4px 0 0; font-size: 0.75rem; line-height: 1.45; color: var(--muted); }
+
+/* Calibration summary. Wider screens show "Equal temperament (standard)" on
+   one line. On a phone the shorter "Equal temperament" is shown and the
+   summary may take a second line, so it is never cut off with an ellipsis
+   (it read "440 Hz · Equal temperament (sta…" at 412 px). */
+.calibration-summary-short { display: none; }
+@media (max-width: 680px) {
+  .calibration-summary-full { display: none; }
+  .calibration-summary-short { display: inline; }
+  .calibration-toggle .calibration-summary {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.3;
+  }
+}
+
+/* Phone portrait: while the tuner is off, the status line at the top of the
+   card already reads "Tuner off", so the caption under the scale does not say
+   it again; only the Flatten / Sharpen labels stay. The space is kept so
+   those labels do not move when the tuner starts. */
+@media (max-width: 680px) and (orientation: portrait),
+       (max-width: 680px) and (min-height: 521px) {
+  .tune-scale .direction-row strong.is-idle { visibility: hidden; }
+}

@@ -18,3 +18,11 @@ documents, WebGL field engine, fonts, marks, or `assets/primitives` content.
 
 Hyle's name, logos, and trademarks remain with their respective owner and are
 not used as Bocal branding.
+
+## Open-source parts in the app
+
+React, three.js (MIT), Lucide icons (ISC, parts MIT) and the Geist and Geist Mono
+fonts (SIL OFL 1.1) are inside every build. Their full notices are in
+`app/open-source-notices.ts` and are shown in the app under Settings, Credits,
+Open-source licences. The two 3D models' credits are in
+`public/models/ATTRIBUTION.md` and in Settings.
