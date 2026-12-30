@@ -21,7 +21,8 @@ class WidgetModelsTest {
         assertEquals(SizeClass.SMALL, SizeClass.forSize(130f, 220f)) // 2x2 portrait: too narrow for medium
         assertEquals(SizeClass.SMALL, SizeClass.forSize(203f, 102f)) // 3x1 portrait
         assertEquals(SizeClass.SMALL, SizeClass.forSize(276f, 102f)) // 4x1 portrait: one row only fits the summary
-        assertEquals(SizeClass.SMALL, SizeClass.forSize(557f, 51f)) // 4x1 landscape
+        assertEquals(SizeClass.ROW, SizeClass.forSize(557f, 51f)) // 4x1 landscape: one line
+        assertEquals(SizeClass.ROW, SizeClass.forSize(269f, 51f)) // 2x1 landscape
         assertEquals(SizeClass.SMALL, SizeClass.forSize(554f, 117f)) // 4x2 landscape: the medium layouts need about 140 dp
         assertEquals(SizeClass.MEDIUM, SizeClass.forSize(203f, 220f)) // 3x2 portrait: too narrow for large
         assertEquals(SizeClass.MEDIUM, SizeClass.forSize(557f, 184f)) // 4x3 landscape: the large layouts need about 210 dp
@@ -32,6 +33,25 @@ class WidgetModelsTest {
         assertEquals(SizeClass.SMALL, SizeClass.forSize(250f, 139f))
         assertEquals(SizeClass.MEDIUM, SizeClass.forSize(250f, 209f))
         assertEquals(SizeClass.MEDIUM, SizeClass.forSize(249f, 300f))
+    }
+
+    @Test
+    fun largeTextNeedsMoreHeightForTheTallerLayouts() {
+        // 4x2 portrait: large at the default font, medium at 1.5x and 2x, where the large layout would be cut.
+        assertEquals(SizeClass.LARGE, SizeClass.forSize(276f, 220f, 1f))
+        assertEquals(SizeClass.MEDIUM, SizeClass.forSize(276f, 220f, 1.5f))
+        assertEquals(SizeClass.SMALL, SizeClass.forSize(276f, 220f, 2f))
+        assertEquals(SizeClass.LARGE, SizeClass.forSize(276f, 337f, 1.5f))
+        // One cell row keeps its layout at every font size, and a font below the default changes nothing.
+        for (scale in listOf(0.85f, 1f, 1.5f, 2f)) {
+            assertEquals(SizeClass.SMALL, SizeClass.forSize(130f, 102f, scale))
+            assertEquals(SizeClass.ROW, SizeClass.forSize(269f, 51f, scale))
+        }
+        assertEquals(SizeClass.LARGE, SizeClass.forSize(250f, 210f, 0.85f))
+        for (scale in listOf(1f, 1.5f, 2f)) {
+            for (size in SizeClass.entries) assertEquals(size, SizeClass.forSize(size.minWidthDp, size.minHeight(scale), scale))
+        }
+        assertTrue(WidgetModels.isLargeText(1.5f) && !WidgetModels.isLargeText(1f))
     }
 
     @Test
@@ -49,8 +69,8 @@ class WidgetModelsTest {
         assertEquals(Orientations(portrait = SizeClass.LARGE, landscape = SizeClass.SMALL), SizeClass.forOrientations(276, 117, 557, 220, SizeClass.SMALL))
         // 4x3: large upright, medium on its side.
         assertEquals(Orientations(portrait = SizeClass.LARGE, landscape = SizeClass.MEDIUM), SizeClass.forOrientations(276, 184, 557, 337, SizeClass.SMALL))
-        // One row: the summary both ways.
-        assertEquals(Orientations(SizeClass.SMALL, SizeClass.SMALL), SizeClass.forOrientations(276, 51, 557, 102, SizeClass.LARGE))
+        // One row: the summary upright, a single line on its side.
+        assertEquals(Orientations(portrait = SizeClass.SMALL, landscape = SizeClass.ROW), SizeClass.forOrientations(276, 51, 557, 102, SizeClass.LARGE))
         // Nothing reported: the provider's default both ways; half reported: the default only where a value is missing.
         assertEquals(Orientations(SizeClass.MEDIUM, SizeClass.MEDIUM), SizeClass.forOrientations(0, 0, 0, 0, SizeClass.MEDIUM))
         assertEquals(Orientations(portrait = SizeClass.LARGE, landscape = SizeClass.MEDIUM), SizeClass.forOrientations(276, 0, 0, 220, SizeClass.MEDIUM))
@@ -158,6 +178,7 @@ class WidgetModelsTest {
     @Test
     fun theLogShowsOneThreeOrFiveNewestRows() {
         val snapshot = contractSnapshot()
+        assertEquals(1, WidgetModels.log(snapshot, SizeClass.ROW).size)
         assertEquals(1, WidgetModels.log(snapshot, SizeClass.SMALL).size)
         assertEquals(3, WidgetModels.log(snapshot, SizeClass.MEDIUM).size)
         val large = WidgetModels.log(snapshot, SizeClass.LARGE)

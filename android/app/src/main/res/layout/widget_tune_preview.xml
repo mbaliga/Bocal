@@ -17,7 +17,7 @@
         style="@style/BocalWidget.Title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/widget_preview_instrument" />
+        android:text="@string/widget_preview_instrument_short" />
 
     <TextView
         style="@style/BocalWidget.Body"
