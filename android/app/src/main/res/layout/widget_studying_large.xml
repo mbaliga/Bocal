@@ -5,12 +5,16 @@
     style="@style/BocalWidget.Root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:clipToPadding="false"
     android:orientation="vertical">
 
-    <!-- The eye is its own 48 dp tap target, so it stays a separate view. -->
+    <!-- The eye is its own 48 dp tap target, so it stays a separate view. The whole row reaches
+         into the widget's padding, so all of the target is drawn and can be pressed. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="-12dp"
+        android:layout_marginEnd="-12dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         tools:ignore="UseCompoundDrawables">
@@ -27,8 +31,6 @@
             android:id="@+id/widget_toggle"
             android:layout_width="@dimen/widget_touch"
             android:layout_height="@dimen/widget_touch"
-            android:layout_marginTop="-12dp"
-            android:layout_marginEnd="-12dp"
             android:padding="12dp"
             android:contentDescription="@string/widget_studying_show"
             android:src="@drawable/widget_icon_eye_off" />

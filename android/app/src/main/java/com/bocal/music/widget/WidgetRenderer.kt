@@ -343,7 +343,7 @@ object WidgetRenderer {
             val (title, meta) = if (newest == null) {
                 env.string(R.string.widget_log_empty_short) to env.string(R.string.widget_log_name)
             } else {
-                env.activity(newest.type) to env.string(R.string.widget_join, env.duration(newest.seconds), env.moment(newest.capturedAt))
+                env.activity(newest.type) to env.string(R.string.widget_join, env.duration(newest.seconds), env.moment(newest.capturedAt).replace(' ', '\u00A0'))
             }
             return row(env, title, meta, WidgetDestination.PRACTICE_LOG)
         }
@@ -417,7 +417,11 @@ object WidgetRenderer {
     private fun instrument(env: Env, snapshot: WidgetSnapshot, size: SizeClass): RemoteViews {
         val instrument = snapshot.instrument
         // The review badge is never dropped; at the two smallest sizes it is worded short.
-        val badge = if (instrument.review != null) env.string(R.string.widget_instrument_review_short) else instrument.labLabel
+        val badge = when {
+            instrument.review == null -> instrument.labLabel
+            env.largeText -> env.string(R.string.widget_instrument_review_large_text)
+            else -> env.string(R.string.widget_instrument_review_short)
+        }
         if (size == SizeClass.ROW) return row(env, instrument.shortName, badge, WidgetDestination.LAB)
         if (size == SizeClass.SMALL) {
             return env.views(R.layout.widget_instrument_small).apply {
@@ -431,6 +435,8 @@ object WidgetRenderer {
             setTextViewText(R.id.widget_kicker, instrument.family)
             setTextViewText(R.id.widget_title, instrument.name)
             setTextViewText(R.id.widget_body, env.string(R.string.widget_instrument_lab, instrument.labLabel, instrument.labStatus))
+            // The medium layout asks for more height at a large font, which is room for a second line here.
+            if (size == SizeClass.MEDIUM) setInt(R.id.widget_body, "setMaxLines", if (env.largeText) 2 else 1)
             val review = instrument.review
             setViewVisibility(R.id.widget_meta, if (review == null) View.GONE else View.VISIBLE)
             if (review != null) setTextViewText(R.id.widget_meta, env.string(R.string.widget_instrument_review, review))

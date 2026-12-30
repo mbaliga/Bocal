@@ -10,10 +10,9 @@
 
     <TextView
         android:id="@+id/widget_title"
-        style="@style/BocalWidget.Title"
+        style="@style/BocalWidget.Title.Fit"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:maxLines="1"
         android:text="@string/widget_pad_metronome" />
 
     <TextView

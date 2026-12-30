@@ -70,7 +70,7 @@ small Now studying lead with "40%" and say "Title hidden" beside or under it. Fi
 Sizes: `SizeClass` in `WidgetModels.kt`. A layout applies from its minimum: the row from 40 x 40 dp, small from
 40 x 80 dp, medium from 200 x 140 dp, large from 250 x 210 dp. The medium and large heights grow with the system font size
 (x1.5 at 1.5x), so a widget steps down a layout rather than cutting text. Above 1.15x the small first-run message drops
-the widget's name (TalkBack still says it) and the stale line is "◷ As of Nov 2" at every size. Those heights are the natural heights of the tallest layout of
+the widget's name (TalkBack still says it), the small badge is "◇ No teacher review" and the stale line is "◷ As of Nov 2" at every size. Those heights are the natural heights of the tallest layout of
 each class at font scale 1.0 (12 dp padding, 12/14/16/28 sp text, 48 dp pads), so a layout is only picked
 where it fits. With the platform's reference cell sizes that means: one row in landscape gets the row; one row of any width (about 102 dp in
 portrait) and 4x2 in landscape (about 557 x 117 dp) get the small summary; 3x2 in portrait and 4x3 in

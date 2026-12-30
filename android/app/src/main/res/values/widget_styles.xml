@@ -36,6 +36,18 @@
         <item name="android:ellipsize">end</item>
     </style>
 
+    <!-- One line that gets smaller rather than losing its end. The minimum height keeps room
+         for the full size, so a shorter text grows back. -->
+    <style name="BocalWidget.Title.Fit">
+        <item name="android:maxLines">1</item>
+        <item name="android:minHeight">22sp</item>
+        <item name="android:gravity">start|center_vertical</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:autoSizeMinTextSize">12sp</item>
+        <item name="android:autoSizeMaxTextSize">16sp</item>
+        <item name="android:autoSizeStepGranularity">1sp</item>
+    </style>
+
     <style name="BocalWidget.Body">
         <item name="android:textSize">14sp</item>
         <item name="android:textColor">@color/widget_ink</item>
