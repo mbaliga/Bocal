@@ -92,12 +92,12 @@ object WidgetRenderer {
             setTextViewText(R.id.widget_kicker, name)
             setTextViewText(R.id.widget_title, env.string(if (size == SizeClass.SMALL) short else title))
             setTextViewText(R.id.widget_body, env.string(body))
-            if (size == SizeClass.SMALL) {
-                val named = !env.largeText
-                setViewVisibility(R.id.widget_body, View.GONE)
-                setViewVisibility(R.id.widget_kicker, if (named) View.VISIBLE else View.GONE)
-                setContentDescription(R.id.widget_title, if (named) null else spoken)
-            }
+            // Every size sets both ways: the launcher reuses these views when a resize changes the size class.
+            val small = size == SizeClass.SMALL
+            val named = !(small && env.largeText)
+            setViewVisibility(R.id.widget_body, if (small) View.GONE else View.VISIBLE)
+            setViewVisibility(R.id.widget_kicker, if (named) View.VISIBLE else View.GONE)
+            setContentDescription(R.id.widget_title, if (named) null else spoken)
             env.openOnTap(this, destination)
         }
     }

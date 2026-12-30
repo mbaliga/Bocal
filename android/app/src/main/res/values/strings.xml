@@ -128,7 +128,7 @@
     <string name="widget_instrument_review">◇ %1$s</string>
     <string name="widget_instrument_review_short">◇ Not teacher-reviewed</string>
     <!-- At a large font, where "teacher-reviewed" is wider than two columns. -->
-    <string name="widget_instrument_review_large_text">◇ No teacher review</string>
+    <string name="widget_instrument_review_large_text">◇ Not yet reviewed</string>
     <string name="widget_instrument_lab">%1$s: %2$s</string>
 
     <!-- Sample content for the widget picker's previews only (previewLayout). -->
