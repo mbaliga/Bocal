@@ -21,7 +21,7 @@ import java.util.Locale
 
 /**
  * Draws one widget as [RemoteViews]. On Android 12+ it hands the launcher
- * all three sizes at once (the launcher picks as the user resizes, without
+ * all four sizes at once (the launcher picks as the user resizes, without
  * waking Bocal); below that it draws the size the launcher reports for each
  * orientation, and the launcher swaps them when the phone turns.
  * Every number comes from [WidgetModels]; this file only words and places it.
@@ -43,7 +43,7 @@ object WidgetRenderer {
         val env = Env(context, widgetId, Instant.now(), ZoneId.systemDefault())
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val sizes = SizeClass.entries.associate { size ->
-                SizeF(size.minWidthDp, size.minHeightDp) to draw(env, kind, state, titlesHidden, size)
+                SizeF(size.minWidthDp, size.minHeight(env.fontScale)) to draw(env, kind, state, titlesHidden, size)
             }
             return RemoteViews(sizes)
         }
@@ -53,6 +53,7 @@ object WidgetRenderer {
             maxWidthDp = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH) ?: 0,
             maxHeightDp = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT) ?: 0,
             fallback = WidgetModels.defaultSize(kind),
+            fontScale = env.fontScale,
         )
         val portrait = draw(env, kind, state, titlesHidden, sizes.portrait)
         if (sizes.landscape == sizes.portrait) return portrait
@@ -60,8 +61,10 @@ object WidgetRenderer {
     }
 
     private fun draw(env: Env, kind: WidgetKind, state: WidgetState, titlesHidden: Boolean, size: SizeClass): RemoteViews = when (state) {
-        WidgetState.FirstRun -> message(env, kind, size, R.string.widget_first_run_title, R.string.widget_first_run_body)
-        WidgetState.Unreadable -> message(env, kind, size, R.string.widget_error_title, R.string.widget_error_body)
+        WidgetState.FirstRun ->
+            message(env, kind, size, R.string.widget_first_run_title, R.string.widget_first_run_short, R.string.widget_first_run_body)
+        WidgetState.Unreadable ->
+            message(env, kind, size, R.string.widget_error_title, R.string.widget_error_short, R.string.widget_error_body)
         is WidgetState.Ready -> when (kind) {
             WidgetKind.THIS_WEEK -> week(env, state.snapshot, size)
             WidgetKind.TUNE -> tune(env, state.snapshot, size)
@@ -72,33 +75,78 @@ object WidgetRenderer {
         }
     }
 
-    private fun message(env: Env, kind: WidgetKind, size: SizeClass, @StringRes title: Int, @StringRes body: Int): RemoteViews =
-        env.views(R.layout.widget_message).apply {
-            setTextViewText(R.id.widget_kicker, env.string(nameOf(kind)))
-            setTextViewText(R.id.widget_title, env.string(title))
+    private fun message(
+        env: Env,
+        kind: WidgetKind,
+        size: SizeClass,
+        @StringRes title: Int,
+        @StringRes short: Int,
+        @StringRes body: Int,
+    ): RemoteViews {
+        val name = env.string(nameOf(kind))
+        val destination = WidgetModels.primaryDestination(kind)
+        // Where the name isn't drawn, TalkBack still says which widget this is.
+        val spoken = env.string(R.string.widget_join, name, env.string(short))
+        if (size == SizeClass.ROW) return line(env, env.string(short), spoken, destination)
+        return env.views(R.layout.widget_message).apply {
+            setTextViewText(R.id.widget_kicker, name)
+            setTextViewText(R.id.widget_title, env.string(if (size == SizeClass.SMALL) short else title))
             setTextViewText(R.id.widget_body, env.string(body))
-            setViewVisibility(R.id.widget_body, if (size == SizeClass.SMALL) View.GONE else View.VISIBLE)
-            env.openOnTap(this, WidgetModels.primaryDestination(kind))
+            // Every size sets both ways: the launcher reuses these views when a resize changes the size class.
+            val small = size == SizeClass.SMALL
+            val named = !(small && env.largeText)
+            setViewVisibility(R.id.widget_body, if (small) View.GONE else View.VISIBLE)
+            setViewVisibility(R.id.widget_kicker, if (named) View.VISIBLE else View.GONE)
+            setContentDescription(R.id.widget_title, if (named) null else spoken)
+            env.openOnTap(this, destination)
         }
+    }
+
+    /** One row in landscape: [title] whole, and [meta] on up to two short lines in the room beside it. */
+    private fun row(env: Env, title: String, meta: String, destination: WidgetDestination): RemoteViews =
+        env.views(R.layout.widget_row).apply {
+            rowShows(line = false)
+            setTextViewText(R.id.widget_title, title)
+            setTextViewText(R.id.widget_meta, meta)
+            env.openOnTap(this, destination)
+        }
+
+    /** One row in landscape with a single thing to say. */
+    private fun line(env: Env, text: String, spoken: String, destination: WidgetDestination): RemoteViews =
+        env.views(R.layout.widget_row).apply {
+            rowShows(line = true)
+            setTextViewText(R.id.widget_body, text)
+            setContentDescription(R.id.widget_body, spoken)
+            env.openOnTap(this, destination)
+        }
+
+    /** Both ways every time: a launcher reuses the views it already has for the same layout. */
+    private fun RemoteViews.rowShows(line: Boolean) {
+        setViewVisibility(R.id.widget_title, if (line) View.GONE else View.VISIBLE)
+        setViewVisibility(R.id.widget_meta, if (line) View.GONE else View.VISIBLE)
+        setViewVisibility(R.id.widget_body, if (line) View.VISIBLE else View.GONE)
+    }
 
     private fun week(env: Env, snapshot: WidgetSnapshot, size: SizeClass): RemoteViews {
         val week = WidgetModels.week(snapshot, env.today)
         val freshness = WidgetModels.freshness(snapshot.publishedAt, env.now, env.zone)
         val asOf = env.asOf(snapshot.publishedAt, freshness)
-        if (size == SizeClass.SMALL) {
+        if (size == SizeClass.ROW || size == SizeClass.SMALL) {
+            val value = env.string(R.string.widget_week_small, week.minutes, week.goalMinutes)
+            // "42 / 60 min" would be read as "42 slash 60"; TalkBack gets it in words.
+            val spoken = env.context.resources.getQuantityString(R.plurals.widget_week_value_description, week.goalMinutes, week.minutes, week.goalMinutes)
+            val meta = when {
+                freshness.stale -> env.staleShort(snapshot.publishedAt)
+                week.goalMet -> env.string(R.string.widget_week_goal_met)
+                else -> env.string(R.string.widget_week_name)
+            }
+            if (size == SizeClass.ROW) {
+                return row(env, value, meta, WidgetDestination.PRACTICE).apply { setContentDescription(R.id.widget_title, spoken) }
+            }
             return env.views(R.layout.widget_week_small).apply {
-                setTextViewText(R.id.widget_value, env.string(R.string.widget_week_small, week.minutes, week.goalMinutes))
-                // "42 / 60 min" would be read as "42 slash 60"; TalkBack gets it in words.
-                setContentDescription(
-                    R.id.widget_value,
-                    env.context.resources.getQuantityString(R.plurals.widget_week_value_description, week.goalMinutes, week.minutes, week.goalMinutes),
-                )
+                setTextViewText(R.id.widget_value, value)
+                setContentDescription(R.id.widget_value, spoken)
                 setProgressBar(R.id.widget_progress, 100, week.percent, false)
-                val meta = when {
-                    freshness.stale -> asOf
-                    week.goalMet -> env.string(R.string.widget_week_goal_met)
-                    else -> env.string(R.string.widget_week_name)
-                }
                 setTextViewText(R.id.widget_meta, meta)
                 env.openOnTap(this, WidgetDestination.PRACTICE)
             }
@@ -139,10 +187,12 @@ object WidgetRenderer {
     private fun tune(env: Env, snapshot: WidgetSnapshot, size: SizeClass): RemoteViews {
         val instrument = snapshot.instrument
         val hz = WidgetMath.formatHz(snapshot.tuning.referenceHz, env.locale)
+        val reference = env.string(R.string.widget_tune_reference_short, hz)
+        if (size == SizeClass.ROW) return row(env, instrument.shortName, reference, WidgetDestination.TUNE)
         if (size == SizeClass.SMALL) {
             return env.views(R.layout.widget_tune_small).apply {
                 setTextViewText(R.id.widget_title, instrument.shortName)
-                setTextViewText(R.id.widget_body, env.string(R.string.widget_tune_reference_short, hz))
+                setTextViewText(R.id.widget_body, reference)
                 env.openOnTap(this, WidgetDestination.TUNE)
             }
         }
@@ -170,25 +220,20 @@ object WidgetRenderer {
     }
 
     private fun studying(env: Env, snapshot: WidgetSnapshot, size: SizeClass, titlesHidden: Boolean): RemoteViews {
-        val layout = when (size) {
-            SizeClass.SMALL -> R.layout.widget_studying_small
-            SizeClass.MEDIUM -> R.layout.widget_studying_medium
-            SizeClass.LARGE -> R.layout.widget_studying_large
-        }
+        if (size == SizeClass.ROW || size == SizeClass.SMALL) return studyingCompact(env, snapshot, size, titlesHidden)
+        val layout = if (size == SizeClass.LARGE) R.layout.widget_studying_large else R.layout.widget_studying_medium
         val views = env.views(layout)
         val content = WidgetModels.studying(snapshot, size, titlesHidden)
         val freshness = WidgetModels.freshness(snapshot.publishedAt, env.now, env.zone)
         val asOf = env.asOf(snapshot.publishedAt, freshness)
-        // Titles show only on a widget the user has told to show them; a small widget (no eye) follows that setting.
+        // Titles show only on a widget the user has told to show them.
         fun title(song: StudyingSong) = if (titlesHidden) env.string(R.string.widget_studying_hidden) else WidgetText.isolate(song.title)
-        val showToggle = size != SizeClass.SMALL && content is StudyingContent.Studying
-        if (size != SizeClass.SMALL) {
-            views.setViewVisibility(R.id.widget_toggle, if (showToggle) View.VISIBLE else View.GONE)
-            if (showToggle) {
-                views.setImageViewResource(R.id.widget_toggle, if (titlesHidden) R.drawable.widget_icon_eye_off else R.drawable.widget_icon_eye)
-                views.setContentDescription(R.id.widget_toggle, env.string(if (titlesHidden) R.string.widget_studying_show else R.string.widget_studying_hide))
-                views.setOnClickPendingIntent(R.id.widget_toggle, BocalWidgets.toggleTitlesIntent(env.context, env.widgetId))
-            }
+        val showToggle = content is StudyingContent.Studying
+        views.setViewVisibility(R.id.widget_toggle, if (showToggle) View.VISIBLE else View.GONE)
+        if (showToggle) {
+            views.setImageViewResource(R.id.widget_toggle, if (titlesHidden) R.drawable.widget_icon_eye_off else R.drawable.widget_icon_eye)
+            views.setContentDescription(R.id.widget_toggle, env.string(if (titlesHidden) R.string.widget_studying_show else R.string.widget_studying_hide))
+            views.setOnClickPendingIntent(R.id.widget_toggle, BocalWidgets.toggleTitlesIntent(env.context, env.widgetId))
         }
         when (content) {
             StudyingContent.Empty, is StudyingContent.WishlistOnly -> {
@@ -228,9 +273,9 @@ object WidgetRenderer {
                     views.setProgressBar(R.id.widget_progress, 100, first.progress, false)
                     val marked = env.string(R.string.widget_studying_marked, first.progress)
                     val meta = when {
-                        // No room for an as-of line at these sizes: once the summary is old, that is what the line says.
+                        // No room for an as-of line at this size: once the summary is old, that is what the line says.
                         freshness.stale -> asOf
-                        size == SizeClass.MEDIUM && extras.isNotEmpty() -> env.string(R.string.widget_join, marked, extras.first())
+                        extras.isNotEmpty() -> env.string(R.string.widget_join, marked, extras.first())
                         else -> marked
                     }
                     views.setTextViewText(R.id.widget_meta, meta)
@@ -242,14 +287,72 @@ object WidgetRenderer {
         return views
     }
 
+    /**
+     * One row in landscape, and the small summary. No eye fits, so both follow the setting made on the
+     * larger sizes: with titles hidden, the progress leads and "Title hidden" stands under it.
+     */
+    private fun studyingCompact(env: Env, snapshot: WidgetSnapshot, size: SizeClass, titlesHidden: Boolean): RemoteViews {
+        val content = WidgetModels.studying(snapshot, size, titlesHidden)
+        val stale = if (WidgetModels.freshness(snapshot.publishedAt, env.now, env.zone).stale) env.staleShort(snapshot.publishedAt) else null
+        val destination = WidgetDestination.PRACTICE_SONGS
+        if (content is StudyingContent.Studying) {
+            val song = content.songs.first()
+            val marked = env.string(R.string.widget_studying_marked, song.progress)
+            val title = if (titlesHidden) env.string(R.string.widget_studying_percent, song.progress) else WidgetText.isolate(song.title)
+            val meta = stale ?: if (titlesHidden) env.string(R.string.widget_studying_hidden_short) else marked
+            val views = if (size == SizeClass.ROW) {
+                row(env, title, meta, destination)
+            } else {
+                env.views(R.layout.widget_studying_small).apply {
+                    setTextViewText(R.id.widget_title, title)
+                    setInt(R.id.widget_title, "setMaxLines", 1)
+                    setViewVisibility(R.id.widget_progress, View.VISIBLE)
+                    setProgressBar(R.id.widget_progress, 100, song.progress, false)
+                    setViewVisibility(R.id.widget_meta, View.VISIBLE)
+                    setTextViewText(R.id.widget_meta, meta)
+                    env.openOnTap(this, destination)
+                }
+            }
+            views.setContentDescription(R.id.widget_title, if (titlesHidden) marked else null)
+            return views
+        }
+        val wishlist = (content as? StudyingContent.WishlistOnly)?.wishlistCount
+        val heading = env.string(if (wishlist == null) R.string.widget_studying_empty_title else R.string.widget_studying_none_short)
+        if (size == SizeClass.ROW) {
+            return line(env, heading, env.string(R.string.widget_join, env.string(R.string.widget_studying_name), heading), destination)
+        }
+        // A tap opens the songs, so the sentence on how to add one is left to the larger sizes.
+        val meta = stale ?: wishlist?.takeUnless { env.largeText }?.let {
+            env.context.resources.getQuantityString(R.plurals.widget_studying_wishlist, it, it)
+        }
+        return env.views(R.layout.widget_studying_small).apply {
+            setTextViewText(R.id.widget_title, heading)
+            setContentDescription(R.id.widget_title, null)
+            setInt(R.id.widget_title, "setMaxLines", 2)
+            setViewVisibility(R.id.widget_progress, View.GONE)
+            setViewVisibility(R.id.widget_meta, if (meta == null) View.GONE else View.VISIBLE)
+            if (meta != null) setTextViewText(R.id.widget_meta, meta)
+            env.openOnTap(this, destination)
+        }
+    }
+
     private fun log(env: Env, snapshot: WidgetSnapshot, size: SizeClass): RemoteViews {
         val rows = WidgetModels.log(snapshot, size)
+        if (size == SizeClass.ROW) {
+            val newest = rows.firstOrNull()
+            val (title, meta) = if (newest == null) {
+                env.string(R.string.widget_log_empty_short) to env.string(R.string.widget_log_name)
+            } else {
+                env.activity(newest.type) to env.string(R.string.widget_join, env.duration(newest.seconds), env.moment(newest.capturedAt).replace(' ', '\u00A0'))
+            }
+            return row(env, title, meta, WidgetDestination.PRACTICE_LOG)
+        }
         if (size == SizeClass.SMALL) {
             return env.views(R.layout.widget_log_small).apply {
                 val row = rows.firstOrNull()
                 if (row == null) {
-                    setTextViewText(R.id.widget_title, env.string(R.string.widget_log_name))
-                    setTextViewText(R.id.widget_meta, env.string(R.string.widget_log_empty_short))
+                    setTextViewText(R.id.widget_title, env.string(R.string.widget_log_empty_short))
+                    setTextViewText(R.id.widget_meta, env.string(R.string.widget_log_name))
                 } else {
                     setTextViewText(R.id.widget_title, env.string(R.string.widget_join, env.activity(row.type), env.duration(row.seconds)))
                     setTextViewText(R.id.widget_meta, env.moment(row.capturedAt))
@@ -286,10 +389,12 @@ object WidgetRenderer {
         val week = env.string(R.string.widget_pulse_week, env.duration(pulse.seconds))
         val freshness = WidgetModels.freshness(snapshot.publishedAt, env.now, env.zone)
         val asOf = env.asOf(snapshot.publishedAt, freshness)
+        // No room for an as-of line at these two sizes: once the summary is old, the stale line replaces the minutes.
+        val summary = if (freshness.stale) env.staleShort(snapshot.publishedAt) else week
+        if (size == SizeClass.ROW) return row(env, env.string(R.string.widget_pad_metronome), summary, WidgetDestination.PULSE_METRONOME)
         if (size == SizeClass.SMALL) {
             return env.views(R.layout.widget_pulse_small).apply {
-                // No room for an as-of line: once the summary is old, the stale line replaces the minutes.
-                setTextViewText(R.id.widget_meta, if (freshness.stale) asOf else week)
+                setTextViewText(R.id.widget_meta, summary)
                 env.openOnTap(this, WidgetDestination.PULSE_METRONOME)
             }
         }
@@ -311,12 +416,17 @@ object WidgetRenderer {
 
     private fun instrument(env: Env, snapshot: WidgetSnapshot, size: SizeClass): RemoteViews {
         val instrument = snapshot.instrument
+        // The review badge is never dropped; at the two smallest sizes it is worded short.
+        val badge = when {
+            instrument.review == null -> instrument.labLabel
+            env.largeText -> env.string(R.string.widget_instrument_review_large_text)
+            else -> env.string(R.string.widget_instrument_review_short)
+        }
+        if (size == SizeClass.ROW) return row(env, instrument.shortName, badge, WidgetDestination.LAB)
         if (size == SizeClass.SMALL) {
             return env.views(R.layout.widget_instrument_small).apply {
-                setTextViewText(R.id.widget_title, instrument.name)
-                // The review badge is never dropped; at this size it is worded short.
-                val meta = if (instrument.review != null) env.string(R.string.widget_instrument_review_short) else instrument.labLabel
-                setTextViewText(R.id.widget_meta, meta)
+                setTextViewText(R.id.widget_title, instrument.shortName)
+                setTextViewText(R.id.widget_meta, badge)
                 env.openOnTap(this, WidgetDestination.LAB)
             }
         }
@@ -325,6 +435,8 @@ object WidgetRenderer {
             setTextViewText(R.id.widget_kicker, instrument.family)
             setTextViewText(R.id.widget_title, instrument.name)
             setTextViewText(R.id.widget_body, env.string(R.string.widget_instrument_lab, instrument.labLabel, instrument.labStatus))
+            // The medium layout asks for more height at a large font, which is room for a second line here.
+            if (size == SizeClass.MEDIUM) setInt(R.id.widget_body, "setMaxLines", if (env.largeText) 2 else 1)
             val review = instrument.review
             setViewVisibility(R.id.widget_meta, if (review == null) View.GONE else View.VISIBLE)
             if (review != null) setTextViewText(R.id.widget_meta, env.string(R.string.widget_instrument_review, review))
@@ -350,6 +462,8 @@ object WidgetRenderer {
     /** Per-draw context: the widget, the clock and the wording helpers. */
     private class Env(val context: Context, val widgetId: Int, val now: Instant, val zone: ZoneId) {
         val locale: Locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
+        val fontScale: Float = context.resources.configuration.fontScale
+        val largeText: Boolean = WidgetModels.isLargeText(fontScale)
         val today: LocalDate = now.atZone(zone).toLocalDate()
 
         fun views(@LayoutRes layout: Int) = RemoteViews(context.packageName, layout)
@@ -402,10 +516,14 @@ object WidgetRenderer {
             if (instant.atZone(zone).toLocalDate() == today) time(instant) else date(instant)
 
         fun asOf(publishedAt: Instant, freshness: Freshness): String = when {
+            freshness.stale && largeText -> staleShort(publishedAt)
             freshness.stale -> string(R.string.widget_stale, date(publishedAt))
             freshness.sameDay -> string(R.string.widget_as_of, time(publishedAt))
             else -> string(R.string.widget_as_of, date(publishedAt))
         }
+
+        /** The stale line where the full one would be cut: the same mark and date, without the advice. */
+        fun staleShort(publishedAt: Instant): String = string(R.string.widget_stale_short, date(publishedAt))
 
         private fun time(instant: Instant): String = DateFormat.getTimeFormat(context).format(Date(instant.toEpochMilli()))
 

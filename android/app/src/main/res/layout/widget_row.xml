@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Every widget in one landscape row (about 51 dp tall): one line. The title is whole and the
+     meta takes the room beside it, on two short lines when the text is large. widget_body is for
+     a state with a single thing to say. The padding is spelled out because a style's
+     android:padding would win over a smaller top and bottom. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/widget_row_padding"
+    android:paddingTop="2dp"
+    android:paddingEnd="@dimen/widget_row_padding"
+    android:paddingBottom="2dp">
+
+    <TextView
+        android:id="@+id/widget_title"
+        style="@style/BocalWidget.Title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:maxWidth="160dp"
+        android:maxLines="1" />
+
+    <TextView
+        android:id="@+id/widget_meta"
+        style="@style/BocalWidget.Meta"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/widget_gap"
+        android:layout_weight="1"
+        android:gravity="end" />
+
+    <TextView
+        android:id="@+id/widget_body"
+        style="@style/BocalWidget.Title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:visibility="gone" />
+</LinearLayout>

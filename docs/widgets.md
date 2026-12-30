@@ -2,7 +2,7 @@
 
 Bocal's Android shell ships six standard home-screen App Widgets (`AppWidgetProvider` + `RemoteViews`),
 so any launcher can host them: Pixel Launcher, One UI, Nova, Orrery Home and the rest. Each one resizes
-across three layouts (small, medium, large) and draws only Bocal's real practice data. None of this has
+across four layouts (row, small, medium, large) and draws only Bocal's real practice data. None of this has
 been seen on a phone yet: everything below that depends on a launcher is in the owner-verify list at the end.
 
 ## How the data reaches a widget
@@ -61,13 +61,21 @@ is no stale committed bundle to rebuild. The 2026-11-04 local build was checked 
 | **Pulse** (`PulseWidget`, default 4x2) | pads | one tap target, "Metronome", "Last 7 days: 24 min" | Pulse minutes over the last seven days, an as-of line, pads: Metronome, Sequences | adds the last Pulse session and pads: Drone, Tuner | the metronome (each pad its own section) |
 | **Instrument** (`InstrumentWidget`, default 4x2) | card | name, and "◇ Not teacher-reviewed" when its chart carries a badge (else the lab's name) | family, name, the chart's own badge in full right under the name (e.g. "◇ Method-book consensus, not yet teacher-reviewed"), then the "Lab: …" status on one line | adds the transposition and pads: the lab, Tuner | the lab |
 
-Sizes: `SizeClass` in `WidgetModels.kt`. A layout applies from its minimum: small from 40 x 40 dp, medium
-from 200 x 140 dp, large from 250 x 210 dp. Those heights are the natural heights of the tallest layout of
+**One row in landscape** (about 51 dp tall) gets its own single line, `widget_row.xml`, in every widget: "42 / 60 min"
+with "This week" beside it, "Alto sax" with "A4 442 Hz", the newest song with "40% marked", "Tune" with "12 min ·
+9:40 AM", "Metronome" with its minutes, "Alto sax" with "◇ Not teacher-reviewed". With titles hidden, the row and the
+small Now studying lead with "40%" and say "Title hidden" beside or under it. First run is "Open Bocal"; damaged data is
+"△ Can't read data".
+
+Sizes: `SizeClass` in `WidgetModels.kt`. A layout applies from its minimum: the row from 40 x 40 dp, small from
+40 x 80 dp, medium from 200 x 140 dp, large from 250 x 210 dp. The medium and large heights grow with the system font size
+(x1.5 at 1.5x), so a widget steps down a layout rather than cutting text. Above 1.15x the small first-run message drops
+the widget's name (TalkBack still says it), the small badge is "◇ Not yet reviewed" and the stale line is "◷ As of Nov 2" at every size. Those heights are the natural heights of the tallest layout of
 each class at font scale 1.0 (12 dp padding, 12/14/16/28 sp text, 48 dp pads), so a layout is only picked
-where it fits. With the platform's reference cell sizes that means: one row of any width (about 102 dp in
+where it fits. With the platform's reference cell sizes that means: one row in landscape gets the row; one row of any width (about 102 dp in
 portrait) and 4x2 in landscape (about 557 x 117 dp) get the small summary; 3x2 in portrait and 4x3 in
 landscape (about 557 x 184 dp) get medium; 4x2 in portrait (about 276 x 220 dp) and taller get large.
-On Android 12+ the widget hands the launcher all three (`RemoteViews(Map<SizeF, RemoteViews>)`), so
+On Android 12+ the widget hands the launcher all four (`RemoteViews(Map<SizeF, RemoteViews>)`), so
 resizing never wakes Bocal. Below 12 it draws one layout per orientation from the reported options
 (portrait `MIN_WIDTH` x `MAX_HEIGHT`, landscape `MAX_WIDTH` x `MIN_HEIGHT`), combines them with
 `RemoteViews(landscape, portrait)` so the launcher swaps them as the phone turns, and redraws in

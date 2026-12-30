@@ -18,19 +18,25 @@ enum class WidgetKind {
 }
 
 /**
- * The three layouts every widget has. Each class applies from its minimum
+ * The four layouts every widget has. Each class applies from its minimum
  * size up; on Android 12+ these are the keys of the size map the launcher
  * picks from, and below that [forSize] picks from the reported widget size.
  *
  * The minimum heights are the natural heights of the tallest layout of that
  * class at font scale 1.0 (12 dp padding top and bottom, 48 dp pads), so a
  * layout is only chosen where it fits. A widget one row tall (about 102 dp in
- * portrait) therefore gets the small single summary, and a 4x2 widget in
- * portrait (about 276 x 220 dp) gets the large layout.
+ * portrait) therefore gets the small single summary, a row on a phone held
+ * sideways (about 51 dp) one line of text, and a 4x2 widget in portrait (about
+ * 276 x 220 dp) the large layout. Text grows with the system font size and the
+ * cells do not, so [minHeight] asks for more height before it picks the two
+ * taller layouts.
  */
 enum class SizeClass(val minWidthDp: Float, val minHeightDp: Float) {
+    /** One row in landscape: a single line, the thing itself first and what it is beside it. */
+    ROW(40f, 40f),
+
     /** About 2x1 or 2x2 cells, or one row of any width: one tappable summary, no extra controls. */
-    SMALL(40f, 40f),
+    SMALL(40f, 80f),
 
     /** About 3x2 cells, or 4x2 and 4x3 in landscape. */
     MEDIUM(200f, 140f),
@@ -39,16 +45,23 @@ enum class SizeClass(val minWidthDp: Float, val minHeightDp: Float) {
     LARGE(250f, 210f),
     ;
 
+    /** The minimum height at a system font size. A row and the small summary shorten their words instead of growing. */
+    fun minHeight(fontScale: Float): Float = when (this) {
+        ROW, SMALL -> minHeightDp
+        MEDIUM, LARGE -> minHeightDp * fontScale.coerceIn(1f, 2f)
+    }
+
     companion object {
-        fun forSize(widthDp: Float, heightDp: Float): SizeClass = when {
-            widthDp >= LARGE.minWidthDp && heightDp >= LARGE.minHeightDp -> LARGE
-            widthDp >= MEDIUM.minWidthDp && heightDp >= MEDIUM.minHeightDp -> MEDIUM
-            else -> SMALL
+        fun forSize(widthDp: Float, heightDp: Float, fontScale: Float = 1f): SizeClass = when {
+            widthDp >= LARGE.minWidthDp && heightDp >= LARGE.minHeight(fontScale) -> LARGE
+            widthDp >= MEDIUM.minWidthDp && heightDp >= MEDIUM.minHeight(fontScale) -> MEDIUM
+            heightDp >= SMALL.minHeightDp -> SMALL
+            else -> ROW
         }
 
         /** Below Android 12 a launcher may report no size at all; then the provider's default size is assumed. */
-        fun forReportedSize(widthDp: Int, heightDp: Int, fallback: SizeClass): SizeClass =
-            if (widthDp <= 0 || heightDp <= 0) fallback else forSize(widthDp.toFloat(), heightDp.toFloat())
+        fun forReportedSize(widthDp: Int, heightDp: Int, fallback: SizeClass, fontScale: Float = 1f): SizeClass =
+            if (widthDp <= 0 || heightDp <= 0) fallback else forSize(widthDp.toFloat(), heightDp.toFloat(), fontScale)
 
         /**
          * Below Android 12, the layouts for each orientation from the launcher's
@@ -56,11 +69,17 @@ enum class SizeClass(val minWidthDp: Float, val minHeightDp: Float) {
          * `MAX_WIDTH` and `MIN_HEIGHT` the landscape one (the platform's own
          * guidance), so a 4x2 widget in portrait is not drawn for its landscape height.
          */
-        fun forOrientations(minWidthDp: Int, minHeightDp: Int, maxWidthDp: Int, maxHeightDp: Int, fallback: SizeClass): Orientations =
-            Orientations(
-                portrait = forReportedSize(minWidthDp, maxHeightDp, fallback),
-                landscape = forReportedSize(maxWidthDp, minHeightDp, fallback),
-            )
+        fun forOrientations(
+            minWidthDp: Int,
+            minHeightDp: Int,
+            maxWidthDp: Int,
+            maxHeightDp: Int,
+            fallback: SizeClass,
+            fontScale: Float = 1f,
+        ): Orientations = Orientations(
+            portrait = forReportedSize(minWidthDp, maxHeightDp, fallback, fontScale),
+            landscape = forReportedSize(maxWidthDp, minHeightDp, fallback, fontScale),
+        )
     }
 }
 
@@ -261,9 +280,15 @@ object WidgetModels {
         return max to days.map { if (it.practised) maxOf(it.minutes, sliver) else 0 }
     }
 
-    /** How many rows a list widget shows at each size: one, three, five. */
+    /**
+     * Above this system font size the smallest layouts drop the widget's name and use
+     * their shortest words, so what is left is whole.
+     */
+    fun isLargeText(fontScale: Float): Boolean = fontScale > 1.15f
+
+    /** How many rows a list widget shows at each size: one, one, three, five. */
     fun logRowsFor(size: SizeClass): Int = when (size) {
-        SizeClass.SMALL -> 1
+        SizeClass.ROW, SizeClass.SMALL -> 1
         SizeClass.MEDIUM -> 3
         SizeClass.LARGE -> 5
     }

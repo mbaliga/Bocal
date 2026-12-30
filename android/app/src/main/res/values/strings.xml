@@ -22,17 +22,21 @@
     <!-- States every widget can reach. -->
     <string name="widget_loading">Loading…</string>
     <string name="widget_first_run_title">Open Bocal once</string>
+    <!-- One row in landscape, and the small layout. -->
+    <string name="widget_first_run_short">Open Bocal</string>
     <string name="widget_first_run_body">Your practice shows here after Bocal has been opened on this phone.</string>
     <string name="widget_error_title">△ Can\'t read practice data</string>
+    <string name="widget_error_short">△ Can\'t read data</string>
     <string name="widget_error_body">Bocal couldn\'t read its practice summary. Open Bocal to refresh it.</string>
     <string name="widget_as_of">As of %1$s</string>
     <string name="widget_stale">◷ Last updated %1$s · open Bocal to refresh</string>
+    <string name="widget_stale_short">◷ As of %1$s</string>
     <string name="widget_join">%1$s · %2$s</string>
 
     <!-- Lengths, worded like the Practice screen. -->
     <string name="widget_duration_none">—</string>
     <string name="widget_duration_under_minute">&lt;1 min</string>
-    <string name="widget_duration_minutes">%1$d min</string>
+    <string name="widget_duration_minutes">%1$d\u00A0min</string>
     <string name="widget_duration_hours_minutes">%1$dh %2$02dm</string>
 
     <!-- The practice log's activity types (ACTIVITY_LABELS in PracticeTools.tsx). -->
@@ -85,6 +89,7 @@
     <string name="widget_studying_percent">%1$d%%</string>
     <string name="widget_studying_marked">%1$d%% marked</string>
     <string name="widget_studying_hidden">Song title hidden</string>
+    <string name="widget_studying_hidden_short">Title hidden</string>
     <plurals name="widget_studying_more">
         <item quantity="one">+%d more studying</item>
         <item quantity="other">+%d more studying</item>
@@ -96,6 +101,7 @@
     <string name="widget_studying_empty_title">No song in the shed</string>
     <string name="widget_studying_empty_body">Add a song in Practice and mark it Studying.</string>
     <string name="widget_studying_none_title">Nothing marked Studying</string>
+    <string name="widget_studying_none_short">Nothing marked</string>
     <string name="widget_studying_hide">Hide song titles on this widget</string>
     <string name="widget_studying_show">Show song titles on this widget</string>
     <string name="widget_studying_row">%1$s, %2$d%% marked</string>
@@ -121,6 +127,8 @@
     <!-- Instrument -->
     <string name="widget_instrument_review">◇ %1$s</string>
     <string name="widget_instrument_review_short">◇ Not teacher-reviewed</string>
+    <!-- At a large font, where "teacher-reviewed" is wider than two columns. -->
+    <string name="widget_instrument_review_large_text">◇ Not yet reviewed</string>
     <string name="widget_instrument_lab">%1$s: %2$s</string>
 
     <!-- Sample content for the widget picker's previews only (previewLayout). -->
@@ -128,8 +136,9 @@
     <string name="widget_preview_week_goal">of 60 min</string>
     <string name="widget_preview_week_caption" formatted="false">70% of your goal · 4 active days</string>
     <string name="widget_preview_instrument">Alto saxophone</string>
-    <string name="widget_preview_reference">A4 = 440 Hz · Equal temperament</string>
-    <string name="widget_preview_transposition">E♭ instrument · written 9 semitones above concert</string>
+    <string name="widget_preview_instrument_short">Alto sax</string>
+    <string name="widget_preview_reference">A4 = 440 Hz</string>
+    <string name="widget_preview_transposition">E♭ instrument</string>
     <string name="widget_preview_song_meta" formatted="false">40% marked</string>
     <string name="widget_preview_log_type_1">Tune</string>
     <string name="widget_preview_log_type_2">Pulse</string>
